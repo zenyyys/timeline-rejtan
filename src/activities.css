@@ -1,0 +1,58 @@
+/* Keep the scene in the gap between a clip's stem and the next date. */
+.track .traveller.reactive:not(.walking){
+  width:min(calc(1.94 * var(--stem)),calc(var(--step) - 60px),180px);
+  margin-left:calc(21px * var(--clearance));
+}
+.track .traveller.reactive svg:first-child{transform:none}
+.track .traveller.reactive.walking svg:first-child{position:absolute;opacity:0;pointer-events:none}
+.track a.traveller{display:block;pointer-events:auto;border-radius:6px;touch-action:pan-x pinch-zoom}
+.track a.traveller:hover{filter:drop-shadow(0 0 5px #efb6ff)}
+.traveller .actor-body{animation:breathe 2.8s steps(2) infinite}
+.traveller .stride{display:none}
+.napping .actor-head{transform-origin:27px 22px;animation:doze 4s steps(5) infinite}
+.napping .actor-body{animation-duration:4s}
+.snores{animation:snores 2.8s steps(6) infinite}
+.float{animation:bobber 3s steps(4) infinite}
+.ripple{animation:willows 3s steps(5) infinite}
+.minnow{opacity:0;animation:jumping-fish 8s steps(12) infinite;transform-origin:90px 47px}
+.at-pc .actor{transform:translateX(16px);animation:sprint 1.5s steps(22) both}
+.at-pc .actor-body{animation:running-bounce .3s steps(2) 5,breathe 2s 1.5s steps(2) infinite}
+.at-pc .stride{display:inline;visibility:hidden;animation:running 1.5s step-end}
+.at-pc .leg-one,.at-pc .leg-two{transform-origin:26px 39px;animation:strides .3s steps(4) 5}
+.at-pc .leg-two{animation-direction:reverse;animation-delay:-.15s}
+.at-pc .seated,.at-pc .headset,.live-screen{animation:sit-down 1.5s step-end}
+.live-screen{filter:drop-shadow(0 0 3px #ff094c)}
+.live-screen .rec-light{animation:recording 1.6s steps(2) infinite}
+.at-pc .action-arm{transform-origin:18px 30px;animation:swing .3s steps(4) 5,typing .75s 1.5s steps(3) infinite}
+.at-pc .ponytail{animation:tailWave .3s steps(4) 5 alternate}
+@keyframes sprint{
+  0%,7%{transform:translateX(-9px)}
+  85%{transform:translateX(18px)}
+  100%{transform:translateX(16px)}
+}
+@keyframes running{0%{visibility:visible}100%{visibility:hidden}}
+@keyframes sit-down{0%{visibility:hidden}100%{visibility:visible}}
+@keyframes running-bounce{50%{transform:translateY(-3px)}}
+@keyframes strides{0%,100%{transform:rotate(-30deg)}50%{transform:rotate(30deg)}}
+@keyframes swing{0%,100%{transform:rotate(26deg)}50%{transform:rotate(134deg)}}
+@keyframes typing{0%,40%,100%{transform:translate(1px,0)}20%,65%{transform:translate(2px,2px)}}
+@keyframes recording{50%{opacity:.35}}
+@keyframes doze{0%,100%{transform:rotate(10deg)}55%,70%{transform:rotate(21deg) translateY(2px)}}
+@keyframes snores{0%{opacity:0;transform:translate(-3px,4px)}25%,75%{opacity:1}100%{opacity:0;transform:translate(5px,-2px)}}
+@keyframes bobber{50%{transform:translateY(2px)}80%{transform:translateY(-1px)}}
+@keyframes willows{50%{transform:translateX(3px);opacity:.65}}
+@keyframes jumping-fish{
+  0%,69%,86%,100%{opacity:0;transform:translate(4px,4px)}
+  70%{opacity:1;transform:translate(4px,3px) rotate(45deg)}
+  77%{opacity:1;transform:translate(-1px,-16px) rotate(0)}
+  85%{opacity:1;transform:translate(-9px,2px) rotate(-52deg)}
+}
+@container (height < 280px){
+  .track .traveller.reactive:not(.walking){width:66px;margin-left:0}
+}
+@media(max-width:610px){
+  .track .traveller.reactive:not(.walking){width:min(calc(1.92 * var(--stem)),calc(var(--step) - 43px));margin-left:calc(15px * var(--clearance))}
+}
+@media(prefers-reduced-motion:reduce){
+  .traveller .at-pc .stride{display:none}
+}

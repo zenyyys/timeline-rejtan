@@ -71,7 +71,7 @@ function PeriodCard({period,drill,scale}){
   </article>
 }
 
-export default function Timeline({items,Card,playing,scale,focus,zoom,onYear,...props}){
+export default function Timeline({items,Card,playing,scale,focus,zoom,onYear,live,...props}){
   const clips = useMemo(()=>periods(items,scale),[items,scale])
   const active = useRef(0)
   const rail = useRef(null)
@@ -193,7 +193,10 @@ export default function Timeline({items,Card,playing,scale,focus,zoom,onYear,...
             }}/>}
         </div>)}
         <div aria-hidden="true" style={{flex:'none',width:'calc(var(--step) * '+(count-end)+')'}}/>
-        <Traveller key={scale} step={position} style={{'--shift':position-(count-1)/2+offset}}/>
+        <Traveller key={scale} step={position} live={live} style={{
+          '--shift':position-(count-1)/2+offset,
+          '--clearance':Math.sign(offset)*((count-position)%2?-1:1)
+        }}/>
       </div>
     </div>
     <Navigator clips={clips} index={Math.min(index,count-1)} jump={jump} move={move} locked={locked}/>

@@ -54,6 +54,10 @@ Przyciski − i + lub menu skali zmieniają widok od lat przez miesiące i dni p
 
 Sceneria, pora dnia i pogoda zależą od aktywnego roku. Podświetlony punkt i pikselowy Rejtan pokazują miejsce na osi. Ustawienie systemowe ograniczenia ruchu wyłącza animacje.
 
+Gdy Rejtan jest offline, na osi łowi ryby i co jakiś czas przysypia. Gdy zaczyna transmisję, biegnie do komputera. Kliknięcie postaci przy monitorze otwiera Twitcha w nowej karcie. Podczas przewijania postać idzie razem z osią.
+
+W widocznej karcie przeglądarka sprawdza status mniej więcej co minutę w publicznym API IVR, a w razie błędu korzysta z DecAPI. Odświeża go również po powrocie do karty. Obie usługi mogą zwracać dane z opóźnieniem. Zapytania nie zawierają kluczy Twitcha ani danych logowania. Jeśli status jest nieznany, na osi widać klasyczną postać z rybą.
+
 Przycisk z kasetą uruchamia tryb nostalgii od najstarszego nagrania z aktualnych wyników. Możesz przeskakiwać między nagraniami, wstrzymać przejścia lub wrócić do osi klawiszem Esc. Po ostatnim klipie możesz zacząć od nowa.
 
 Osadzony odtwarzacz klipów Twitcha nie udostępnia zdarzenia końca filmu. Zmiana nagrania zależy od długości z metadanych z zapasem 3 sekund. Licznik zatrzymuje się w ukrytej karcie. Przycisk wstrzymania przejść działa niezależnie od pauzy filmu w odtwarzaczu. Jeśli przeglądarka zablokuje autostart, użyj przycisku odtwarzania na filmie.

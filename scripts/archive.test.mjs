@@ -4,12 +4,38 @@ import {existsSync,mkdtempSync,mkdirSync,writeFileSync,copyFileSync,rmSync,readF
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {checkArchive} from './monthly-check.mjs'
+import {channelLive} from '../src/channel.js'
 import {filterClips,prepare,clipCount,viewCount} from '../src/archive.js'
 import {recap} from '../src/recap.js'
 import {collectClips} from './helix.mjs'
 import data from '../public/clips.json' with {type:'json'}
 
 const clips = data.clips.map(prepare)
+test('Rejtan wykrywa start i zakończenie transmisji bez danych logowania',async()=>{
+  const signal=new AbortController().signal
+  for(const [stream,live] of [[null,false],[{type:'live',id:'123'},true],[null,false]]){
+    const calls=[]
+    const status=await channelLive(signal,async(url,options)=>{
+      calls.push({url,options})
+      return Response.json([{id:'155748632',stream}])
+    })
+    assert.equal(status,live)
+    assert.equal(calls.length,1)
+    assert.equal(calls[0].options.credentials,'omit')
+    assert.equal(calls[0].options.headers,undefined)
+  }
+})
+test('Zapasowy status rozróżnia czas streama, offline i niedostępne dane',async()=>{
+  for(const [text,expected] of [['1 hour, 2 minutes',true],['Rejtan2137 is offline.',false],['Unknown channel',null]]){
+    const status=await channelLive(new AbortController().signal,async url=>{
+      if(url.includes('ivr.fi'))throw Error('offline')
+      return new Response(text)
+    })
+    assert.equal(status,expected)
+  }
+  const status=await channelLive(new AbortController().signal,async()=>new Response('',{status:503}))
+  assert.equal(status,null)
+})
 test('Kontrola archiwum zapisuje jeden raport w miesiącu także bez nowych klipów',t=>{
   const root=mkdtempSync(join(tmpdir(),'rejtan-check-'))
   t.after(()=>rmSync(root,{recursive:true,force:true}))

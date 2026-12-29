@@ -1,4 +1,5 @@
 import React, {memo,useEffect,useRef,useState} from 'react'
+import './activities.css'
 
 // A 56 × 52 pixel puppet. The reference pose has the fist on the left,
 // a tied-back ponytail, square glasses and a pointed fish held upright.
@@ -64,10 +65,115 @@ function Fish(){
   </g>
 }
 
-export const Traveller = memo(function Traveller({step,style}){
+function Shirt(){
+  return <g>
+    <path fill="#0f0d19" d="M19 21h13v1h4v2h3v7h-4v10H17v-9h-4v-3h1v-6h3v-1h2z"/>
+    <path fill="#302c35" d="M18 22h13v1h5v2h2v4h-4v10H19v-9h-4v-6h3z"/>
+    <path fill="#191821" d="M19 24h13v2h2v11h-2v2H20v-2h-2v-9h-2v-3h3z"/>
+    <path fill="#696071" d="M14 24h2v-1h3v1h-2v1h-2v4h-1zM31 22h4v1h-4zM19 38h3v1h-3z"/>
+    <path fill="#b97b37" d="M23 28h5v1h2v3h-2v2h2v3h-8v-3h1v-2h-2v-2h2zM21 27h1v2h-1zM30 27h1v1h-1z"/>
+    <path fill="#f5c467" d="M24 29h4v1h-2v2h-2zM22 34h2v2h-2zM28 33h1v3h-1z"/>
+    <path fill="#fff2cc" d="M26 25h1v2h2v-1h1v2h-4z"/>
+  </g>
+}
+
+function Angling(){
+  return <>
+    <path fill="#563135" d="M8 40h29v5h-3v7h-5v-7H16v7h-5v-7H8z"/>
+    <path fill="#da8945" d="M9 40h27v2H9zM12 45h2v6h-2zM30 45h2v6h-2z"/>
+    <path fill="#2162ad" d="M58 50h6v-2h32v2h6v2H58z"/>
+    <path fill="#86faff" className="ripple" d="M56 49h13v1H56zM70 47h14v1H70zM88 49h12v1H88zM73 51h9v1h-9z"/>
+    <g className="minnow">
+      <path fill="#222039" d="M79 43h4v-2h8v2h3v2h3v-3h3v10H96v-3h-3v2H82v-2h-3z"/>
+      <path fill="#ff914a" d="M80 44h3v-2h7v2h3v2h5v-2h1v6h-2v-2h-5v2H82v-2h-2z"/>
+      <path fill="#ffe89c" d="M83 47h9v2h-9zM85 43h5v1h-5z"/>
+      <path fill="#201528" d="M82 44h2v2h-2z"/>
+    </g>
+    <path stroke="#effcff" strokeWidth="1.1" d="M77 10v34"/>
+    <g className="float">
+      <path fill="#fff" d="M76 37h2v5h2v4h-6v-4h2z"/>
+      <path fill="#ff434e" d="M76 36h2v4h-2zM74 42h6v2h-6z"/>
+    </g>
+    <path d="M28 38 55 14 67 9h11" fill="none" stroke="#1b1524" strokeWidth="4"/>
+    <path d="M28 38 55 14 67 9h11" fill="none" stroke="#ffc46e" strokeWidth="2"/>
+    <path fill="#242239" d="M40 28h7v7h-7z"/>
+    <path fill="#baebff" d="M41 29h4v4h-4z"/>
+  </>
+}
+
+function Computer(){
+  return <>
+    <path fill="#141124" d="M30 19h8v20h14v5h-9v5h7v3H31v-3h8v-5h-7v-5h-2z"/>
+    <path fill="#9852df" d="M31 20h3v18h-3zM34 40h14v2H34z"/>
+    <path fill="#191423" d="M52 34h51v6h-3v12h-5V40H61v12h-5V40h-4z"/>
+    <path fill="#8a60b8" d="M53 35h49v2H53zM57 40h2v11h-2zM96 40h2v11h-2z"/>
+    <path fill="#161126" d="M65 6h37v23H86v3h6v2H76v-2h6v-3H65z"/>
+    <path fill="#9485bc" d="M66 7h35v1H66zM66 8h1v18h-1zM68 27h32v1H68zM83 29h2v3h-2z"/>
+    <path fill="#392f62" d="M68 9h31v17H68z"/>
+    <g className="live-screen">
+      <path fill="#ed2048" d="M68 9h31v17H68z"/>
+      <path className="rec-light" fill="#fff" d="M70 16h3v3h-3z"/>
+      <path fill="#fff" d="M75 14h2v6h3v2h-5zM81 14h2v8h-2zM84 14h2v5h2v-5h2v6h-1v2h-4v-2h-1zM92 14h6v2h-4v1h3v2h-3v1h4v2h-6z"/>
+      <path fill="#ff768b" d="M68 9h31v1H68zM68 10h1v16h-1z"/>
+    </g>
+    <path fill="#5cfafa" d="M56 32h17v2H56zM86 27h2v1h-2z"/>
+    <path fill="#aa67ff" d="M60 32h3v2h-3zM66 32h4v2h-4z"/>
+  </>
+}
+
+function Activity({live,sleep}){
+  return <svg className={live?'at-pc':sleep?'napping':'angling'} viewBox="0 0 104 52" shapeRendering="crispEdges" aria-hidden="true">
+    {live?<Computer/>:<Angling/>}
+    <g className="actor">
+      <g className="stride">
+        <path className="leg-one" fill="#1e1a29" stroke="#0f0c17" strokeWidth="2" d="M18 38h9v7h-4v6H12v-4h6z"/>
+        <path className="leg-two" fill="#353043" stroke="#0f0c17" strokeWidth="2" d="M25 38h12v9h5v4H31v-8h-6z"/>
+      </g>
+      <g className="seated">
+        <path fill="#111021" d="M17 37h24v10h5v5H32v-8h-4v4h3v4H19v-8h-2z"/>
+        <path fill="#474158" d="M20 39h19v7h-4v-4H20zM21 43h4v4h-4z"/>
+        <path fill="#c6bcde" d="M20 50h10v1H20zM33 50h12v1H33z"/>
+      </g>
+      <g className="actor-body">
+        <Shirt/>
+        <g className="actor-head">
+          <g transform="translate(52 0) scale(-1 1)">
+            <Face/>
+            {sleep&&<path fill="#553336" d="M17 11h5v4h-5zM26 11h6v4h-6zM20 18h9v2h-9z"/>}
+            {sleep&&<path fill="#f5ac79" d="M17 11h5v2h-5zM26 11h6v2h-6zM19 18h11v4H19z"/>}
+            {live&&<g className="headset">
+              <path fill="#161021" d="M16 5h3V2h4V0h10v2h3v3h2v5h3v9h-8V9h2V5h-3V3h-9v1h-4v4h-3z"/>
+              <path fill="#ba7dff" d="M23 1h9v1h-9zM35 10h5v8h-5z"/>
+              <path fill="#57e5fa" d="M36 12h3v4h-3z"/>
+              <path fill="#161021" d="M35 17h2v3h-7v1h-3v-3h3v1h5z"/>
+            </g>}
+          </g>
+        </g>
+        <g className="action-arm">
+          <path fill="#221624" d="M15 28h6v4h9v-2h6v-2h5v6h-6v2h-5v2H17v-2h-2z"/>
+          <path fill="#ee9866" d="M16 29h4v4h11v-2h6v-2h3v4h-6v2h-5v2H18v-2h-2z"/>
+          <path fill="#ffd296" d="M17 29h2v5h9v1H17zM36 30h3v2h-3z"/>
+        </g>
+      </g>
+    </g>
+    {sleep&&<g className="snores" fill="#ecf7ff" stroke="#282044" strokeWidth="1.6" paintOrder="stroke">
+      <path d="M39 10h7v2h-2v2h-2v1h4v2h-7v-2h1v-2h2v-1h-3z"/>
+      <path d="M49 1h10v3h-2v2h-2v2h-2v1h6v2H49V8h2V6h2V4h2V3h-6z"/>
+    </g>}
+  </svg>
+}
+
+export const Traveller = memo(function Traveller({step,style,live}){
   const last=useRef(step)
   const [walking,setWalking]=useState(false)
   const [face,setFace]=useState(1)
+  const [sleep,nap]=useState(false)
+  useEffect(()=>{
+    if(live!==false||walking){nap(false);return}
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches)return
+    const timer=setTimeout(()=>nap(!sleep),sleep?10000:16000)
+    return ()=>clearTimeout(timer)
+  },[live,walking,sleep])
   useEffect(()=>{
     if(last.current===step) return
     setFace(step>last.current?1:-1)
@@ -76,7 +182,14 @@ export const Traveller = memo(function Traveller({step,style}){
     const stop=setTimeout(()=>setWalking(false),550)
     return ()=>clearTimeout(stop)
   },[step])
-  return <div aria-hidden="true" className={'traveller'+(walking?' walking':'')} style={{...style,'--face':face}}>
+  const active=typeof live==='boolean'
+  const Wrapper=live?'a':'div'
+  const label=live?'Rejtan jest na żywo. Otwórz Twitcha':sleep?'Rejtan drzemie':'Rejtan łowi ryby'
+  return <Wrapper className={'traveller'+(walking?' walking':'')+(active?' reactive':'')} style={{...style,'--face':face}}
+    {...live?{href:'https://www.twitch.tv/rejtan2137',target:'_blank',rel:'noopener noreferrer',title:label,'aria-label':label}:
+      active?{role:'img','aria-label':label}:{'aria-hidden':true}}>
+    {active&&<Activity live={live} sleep={!live&&sleep}/>}
+    {(!active||walking)&&
     <svg viewBox="0 0 56 52" shapeRendering="crispEdges">
       <g className="boot a">
         <path fill="#14111b" d="M18 39h9v13H15v-4h2v-4h1z"/>
@@ -90,17 +203,10 @@ export const Traveller = memo(function Traveller({step,style}){
       </g>
       <g className="body">
         <Arm/>
-        <path fill="#0f0d19" d="M19 21h13v1h4v2h3v7h-4v10H17v-9h-4v-3h1v-6h3v-1h2z"/>
-        <path fill="#302c35" d="M18 22h13v1h5v2h2v4h-4v10H19v-9h-4v-6h3z"/>
-        <path fill="#191821" d="M19 24h13v2h2v11h-2v2H20v-2h-2v-9h-2v-3h3z"/>
-        <path fill="#696071" d="M14 24h2v-1h3v1h-2v1h-2v4h-1zM31 22h4v1h-4zM19 38h3v1h-3z"/>
-        <path fill="#b97b37" d="M23 28h5v1h2v3h-2v2h2v3h-8v-3h1v-2h-2v-2h2zM21 27h1v2h-1zM30 27h1v1h-1z"/>
-        <path fill="#f5c467" d="M24 29h4v1h-2v2h-2zM22 34h2v2h-2zM28 33h1v3h-1z"/>
-        <path fill="#fff2cc" d="M26 25h1v2h2v-1h1v2h-4z"/>
+        <Shirt/>
         <Face/>
         <Fish/>
       </g>
-    </svg>
-  </div>
+    </svg>}
+  </Wrapper>
 })
-

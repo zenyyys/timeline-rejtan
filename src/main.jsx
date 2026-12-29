@@ -17,6 +17,7 @@ import Timeline from './Timeline.jsx'
 
 import {Profiles} from './Profiles.jsx'
 import Wrapped from './Wrapped.jsx'
+import {watchChannel} from './channel.js'
 const bookmarkKey = 'rejtan2137.saved'
 const defaults = {term:'', year:'', game:''}
 function readBookmarks() {
@@ -155,6 +156,8 @@ function App({data}){
   const [year,onYear]=useState(data[0]?.year)
   const [wrapped,showWrapped]=useState(()=>data.find(c=>location.hash==='#wrapped/'+c.year)?.year)
   const [tour,setTour]=useState(false)
+  const [live,setLive]=useState(null)
+  useEffect(()=>watchChannel(setLive),[])
   const focus=useRef(null)
   const clips=useMemo(()=>savedPage?data.filter(c=>saved.has(c.slug)):data,[savedPage,saved,data])
   const results=useMemo(()=>filterClips(clips,filters),[clips,filters])
@@ -197,7 +200,7 @@ function App({data}){
         <Toolbar filters={filters} update={patch=>{focus.current=null;setFilters({...filters,...patch})}} years={years} games={games}/>
       </div>
       {persistError && <p role="alert">Zakładki pozostaną dostępne do odświeżenia strony.</p>}
-      {results.length>0 && <Timeline key={JSON.stringify([filters,reset])} items={results} scale={scale} focus={focus} zoom={zoom} onYear={onYear} Card={Card} saved={saved} toggle={toggle} playing={playing} open={open}/>}
+      {results.length>0 && <Timeline key={JSON.stringify([filters,reset])} live={live} items={results} scale={scale} focus={focus} zoom={zoom} onYear={onYear} Card={Card} saved={saved} toggle={toggle} playing={playing} open={open}/>}
       {!results.length && <div className="empty">
         {clips.length ? <><Search/><h2>Brak pasujących klipów</h2><button className="secondary" onClick={()=>setFilters(defaults)}>Wyczyść filtry</button></>
           : <><Bookmark/><h2>Brak zapisanych klipów</h2><p>Kliknij zakładkę przy klipie, żeby zachować go w tej przeglądarce.</p>
@@ -212,5 +215,3 @@ const root = createRoot(document.getElementById('root'))
 fetch(import.meta.env.BASE_URL+'clips.json').then(res=>res.json()).then(({clips})=>{
   root.render(<App data={clips.map(prepare)}/>)
 }).catch(()=>root.render(<div className="empty">Nie udało się wczytać archiwum.<button className="secondary" onClick={()=>location.reload()}>Spróbuj ponownie</button></div>))
-
-

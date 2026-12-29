@@ -22,7 +22,9 @@ Podsumowanie uwzględnia wszystkie klipy z archiwum dodane w danym roku, niezale
 
 Workflow korzysta z sekretów repozytorium `TWITCH_CLIENT_ID` i `TWITCH_CLIENT_SECRET` tylko podczas importu. W razie zmiany kluczy zaktualizuj je w **Settings → Secrets and variables → Actions**. Źródłem publikacji w **Settings → Pages** jest **GitHub Actions**.
 
-Po synchronizacji workflow uruchamia testy i buduje stronę. Zapisuje zmiany w `public/clips.json` i `public/thumbs` na gałęzi `main`, a na Pages wysyła wyłącznie zawartość `dist`. W przypadku błędu pozostaje ostatnia działająca wersja strony. Gdy przez 60 dni w publicznym repozytorium nie ma aktywności, GitHub może wyłączyć harmonogram. Można go wznowić przyciskiem **Enable workflow** w zakładce Actions.
+Po synchronizacji workflow uruchamia testy i buduje stronę. Zapisuje zmiany w `public/clips.json` i `public/thumbs` na gałęzi `main`, a na Pages wysyła wyłącznie zawartość `dist`. W przypadku błędu pozostaje ostatnia działająca wersja strony.
+
+Przy pierwszym uruchomieniu w każdym miesiącu UTC workflow sprawdza daty, unikalność klipów i nagłówki plików WebP. Przed połączeniem z Twitchem zapisuje [raport kontroli](.github/archive-check.json) na gałęzi `main`. Dzięki temu w repozytorium pojawia się aktywność również w trakcie przerw w streamowaniu. Jeżeli przez 60 dni nie uda się zapisać żadnych zmian, [GitHub może wyłączyć harmonogram](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/disable-and-enable-workflows). Wtedy można go wznowić przyciskiem **Enable workflow** w zakładce Actions.
 
 ### Synchronizacja całego okresu przez Twitch Helix
 

@@ -1,12 +1,34 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {existsSync} from 'node:fs'
+import {existsSync,mkdtempSync,mkdirSync,writeFileSync,copyFileSync,rmSync,readFileSync} from 'node:fs'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
+import {checkArchive} from './monthly-check.mjs'
 import {filterClips,prepare,clipCount,viewCount} from '../src/archive.js'
 import {recap} from '../src/recap.js'
 import {collectClips} from './helix.mjs'
 import data from '../public/clips.json' with {type:'json'}
 
 const clips = data.clips.map(prepare)
+test('Kontrola archiwum zapisuje jeden raport w miesiącu także bez nowych klipów',t=>{
+  const root=mkdtempSync(join(tmpdir(),'rejtan-check-'))
+  t.after(()=>rmSync(root,{recursive:true,force:true}))
+  mkdirSync(join(root,'.github'))
+  mkdirSync(join(root,'public','thumbs'),{recursive:true})
+  const [a,b]=clips
+  writeFileSync(join(root,'public','clips.json'),JSON.stringify({updated:data.updated,clips:[a,b]}))
+  copyFileSync('public/thumbs/'+a.slug+'.webp',join(root,'public','thumbs',a.slug+'.webp'))
+  const report=checkArchive(root,new Date('2026-12-01T05:17:00Z'))
+  assert.equal(report.clips,2)
+  assert.equal(report.thumbnails,1)
+  assert.equal(report.missingOrInvalidThumbnails,1)
+  assert.equal(checkArchive(root,new Date('2026-12-31T05:17:00Z')),null)
+  const saved=()=>JSON.parse(readFileSync(join(root,'.github','archive-check.json'),'utf8'))
+  assert.deepEqual(saved(),report)
+  const next=checkArchive(root,new Date('2027-01-03T05:17:00Z'))
+  assert.notEqual(next.checkedAt,report.checkedAt)
+  assert.deepEqual(saved(),next)
+})
 test('Helix pobiera również klipy poza limitem tysiąca, bez duplikatów na granicach dat',async()=>{
   const ninetyDays=90*86400000
   const rows=Array.from({length:1527},(_,i)=>({id:String(i),time:i*1000}))

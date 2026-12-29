@@ -28,6 +28,19 @@ jobs:
         with:
           node-version: 24
           cache: npm
+      - name: Sprawdź zapisane archiwum raz w miesiącu
+        run: node scripts/monthly-check.mjs
+      - name: Zapisz miesięczny raport niezależnie od dostępności Twitcha
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add -- .github/archive-check.json
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Zapisz miesięczną kontrolę archiwum klipów"
+          gh auth setup-git
+          git push origin HEAD:main
       - run: npm ci
       - name: Pobierz klipy i miniatury z Twitcha
         run: npm run sync:all

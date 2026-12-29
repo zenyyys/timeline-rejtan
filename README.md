@@ -11,6 +11,12 @@ Najnowsze klipy są po prawej. Kółko myszy w dół cofa oś w kierunku starszy
 
 Każdy punkt oznacza jeden klip. Odległość między punktami jest stała bez względu na odstęp czasowy. Godziny i daty są podawane w strefie Europe/Warsaw. Wyszukiwarka obsługuje m.in. tytuły, autorów i daty w formacie DD.MM.RRRR. Zakładki są przechowywane w przeglądarce.
 
+## Rejtan Wrapped
+
+Przycisk z gwiazdkami otwiera podsumowanie roku widocznego na osi czasu. Rok można też wybrać na górze pokazu. Adres zawiera rok, np. `/#wrapped/2026`. Po uruchomieniu prezentacja przechodzi przez kolejne rozdziały. Możesz używać strzałek, przesuwać palcem lub wybierać rozdziały na pasku u góry. Wybranie miesiąca, kategorii lub miejsca w rankingu wstrzymuje pokaz. Ostatnia plansza pozwala zapisać lokalnie plakat PNG 1080 × 1920.
+
+Podsumowanie uwzględnia wszystkie klipy z archiwum dodane w danym roku, niezależnie od filtrów osi. Liczby wyświetleń dotyczą całego okresu od publikacji do ostatniego odczytu danego klipu. Archiwum zawiera tylko część klipów z Twitcha. Ranking autorów i kategorii opiera się na liczbie klipów, a przy remisie na sumie ich wyświetleń. Menu „Profile” zawiera zewnętrzne odnośniki do Twitcha, YouTube, TikToka i Instagrama.
+
 ## Dane i publikacja
 
 `npm run sync` pobiera metadane z publicznych zestawień Twitcha dla kanału rejtan2137 (cały okres, miesiąc, tydzień, dzień) i zapisuje lokalnie miniatury. Pobieranie obejmuje pierwszą stronę każdego zestawienia. Skrypt zachowuje wcześniejsze wpisy, więc klip usunięty z Twitcha może pozostać na osi. Publiczny interfejs witryny może ulec zmianie. Synchronizacja jest ręczna. Jeżeli nie powiedzie się, strona nadal korzysta z ostatniej zapisanej listy.

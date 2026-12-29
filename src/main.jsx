@@ -1,0 +1,182 @@
+import React, {useEffect, useRef, useState} from 'react'
+import {createRoot} from 'react-dom/client'
+import {
+  ArrowUpRight, Bookmark,
+  CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight,
+  Eye, Gamepad2, History, Link2, Play, Search, Shuffle, X
+} from 'lucide-react'
+import '@fontsource-variable/inter'
+import '@fontsource-variable/manrope'
+import './style.css'
+import {number, clipCount, prepare, filterClips} from './archive.js'
+
+import Timeline from './Timeline.jsx'
+
+const channelURL = 'https://www.twitch.tv/rejtan2137'
+const bookmarkKey = 'rejtan2137.saved'
+const defaults = {term:'', year:'', game:''}
+function readBookmarks() {
+  try {return new Set(JSON.parse(localStorage.getItem(bookmarkKey)) || [])}
+  catch {return new Set()}
+}
+
+function Header({savedPage,goTo,random,hasResults}) {
+  return <header><div className="container topbar">
+    <button className="brand" onClick={()=>goTo(false)}>
+      <img width="40" height="40" src={import.meta.env.BASE_URL+'thumbs/avatar.webp'} alt="" />
+      <span>Rejtan<b>2137</b></span>
+    </button>
+    <nav aria-label="Nawigacja">
+      <button aria-current={!savedPage?'page':undefined} onClick={()=>goTo(false)}><History/>Oś czasu</button>
+      <button aria-current={savedPage?'page':undefined} onClick={()=>goTo(true)}><Bookmark/>Zapisane</button>
+    </nav>
+    <button className="primary" aria-label="Losuj klip" onClick={random} disabled={!hasResults}><Shuffle/><span>Losuj klip</span></button>
+    <a className="twitch secondary" href={channelURL} target="_blank" rel="noopener noreferrer" aria-label="Kanał Twitch">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fillRule="evenodd" d="M5 1 1 5v15h5v4l4-4h4l8-8V1H5Zm1 2h14v8l-3.5 3.5H13l-3 3v-3H6V3Zm5 3v5h2V6h-2Zm5 0v5h2V6h-2Z"/></svg>
+      <span>Kanał Twitch</span><ArrowUpRight size={16}/>
+    </a>
+  </div></header>
+}
+
+function Select({icon:Icon,label,options,value,onChange,placeholder}) {
+  return <label className="select">
+    <Icon/><span>{value || placeholder}</span><ChevronDown size={16}/>
+    <select aria-label={label} value={value} onChange={e=>onChange(e.target.value)}>
+      {placeholder && <option value="">{placeholder}</option>}
+      {options.map(item=><option key={item}>{item}</option>)}
+    </select>
+  </label>
+}
+
+function Toolbar({filters,update,years,games}){
+  return <div className="toolbar">
+    <div className="search"><Search/>
+      <input type="text" aria-label="Szukaj klipów" placeholder="Szukaj klipów..." value={filters.term} onChange={e=>update({term:e.target.value})}/>
+      {filters.term && <button aria-label="Wyczyść wyszukiwanie" onClick={()=>update({term:''})}><X size={17}/></button>}
+    </div>
+    <Select icon={CalendarDays} label="Rok" options={years} placeholder="Wszystkie lata" value={filters.year} onChange={year=>update({year})}/>
+    <Select icon={Gamepad2} label="Kategoria" options={games} placeholder="Wszystkie kategorie" value={filters.game} onChange={game=>update({game})}/>
+  </div>
+}
+
+function Save({clip,saved,toggle}){
+  const active = saved.has(clip.slug)
+  const label = active?'Usuń z zapisanych':'Zapisz klip'
+  return <button className="save" aria-pressed={active} aria-label={label+' – '+clip.title} title={label} onClick={()=>toggle(clip.slug)}>
+    <Bookmark fill={active?'currentColor':'none'}/>
+  </button>
+}
+
+function Card({clip,open,saved,toggle}){
+  return <article className="card">
+    <button className="clip" onClick={()=>open(clip.slug)} aria-label={'Odtwórz '+clip.title+', '+clip.full}>
+      <span className="preview">
+        <img loading="lazy" src={import.meta.env.BASE_URL+'thumbs/'+clip.slug+'.webp'} alt="" onError={e=>{
+          if(e.currentTarget.src!==clip.thumbnail) e.currentTarget.src=clip.thumbnail
+        }}/>
+        <span className="play"><Play size={22} fill="white"/></span>
+        <span className="views"><Eye size={14}/>{number(clip.views)}</span>
+        <span className="duration">{clip.duration}</span>
+      </span>
+      <span className="details">
+        <strong title={clip.title}>{clip.title}</strong>
+        <span className="metadata">
+          <Gamepad2 size={15}/>
+          <span title={clip.game}>{clip.game}</span>
+        </span>
+      </span>
+    </button>
+    <Save clip={clip} saved={saved} toggle={toggle}/>
+  </article>
+}
+
+function Player({clip,clips,saved,toggle,open,close}){
+  const dialog = useRef(null)
+  const [feedback,message] = useState('')
+  const idx = clips.indexOf(clip)
+  const url = 'https://clips.twitch.tv/'+clip.slug
+  const src = 'https://clips.twitch.tv/embed?'+new URLSearchParams({clip:clip.slug,parent:location.hostname,autoplay:'true'})
+  useEffect(()=>{
+    const el = dialog.current
+    el.showModal()
+    return ()=>el.close()
+  },[])
+  useEffect(()=>{message('')},[clip])
+  async function copy(){
+    try {
+      await navigator.clipboard.writeText(url)
+      message('Skopiowano')
+    } catch { message(url) }
+  }
+  return <dialog ref={dialog} aria-labelledby="player-title" onCancel={close} onClick={e=>{if(e.target===dialog.current) close()}}>
+    <div className="player">
+      <div className="player-head">
+        <h2 id="player-title">{clip.title}</h2>
+        <Save clip={clip} saved={saved} toggle={toggle}/>
+        <button onClick={close} aria-label="Zamknij"><X/></button>
+      </div>
+      <iframe key={clip.slug} title={clip.title} src={src} allow="autoplay; fullscreen" allowFullScreen/>
+      <div className="player-meta">{clip.full} · {clip.game}{clip.author && ' · Autor klipu: '+clip.author}</div>
+      <div className="player-actions">
+        <button disabled={idx<=0} onClick={()=>open(clips[idx-1].slug)} title="Poprzedni klip"><ChevronLeft/></button>
+        <button disabled={idx<0 || idx>=clips.length-1} onClick={()=>open(clips[idx+1].slug)} title="Następny klip"><ChevronRight/></button>
+        <button onClick={copy} title="Kopiuj link">{feedback==='Skopiowano'?<Check/>:<Link2/>}<span>{feedback==='Skopiowano'?feedback:'Kopiuj link'}</span></button>
+        <a className="secondary" href={url} target="_blank" rel="noopener noreferrer">Twitch<ArrowUpRight/></a>
+      </div>
+      {feedback===url && <input readOnly value={url} onFocus={e=>e.target.select()} aria-label="Link do klipu"/>}
+    </div>
+  </dialog>
+}
+
+function App({data}){
+  const [savedPage,setPage] = useState(false)
+  const [saved,setSaved] = useState(readBookmarks)
+  const [filters,setFilters] = useState(defaults)
+  const [reset,setReset] = useState(0)
+  const [playing,open] = useState(null)
+  const [persistError,setPersistError] = useState(false)
+
+  const clips = savedPage ? data.filter(c=>saved.has(c.slug)):data
+  const results = filterClips(clips,filters)
+  const current = data.find(c=>c.slug===playing)
+  const years = [...new Set(clips.map(c=>c.year))]
+  const games = [...new Set(clips.map(c=>c.game))].sort((a,b)=>a.localeCompare(b,'pl'))
+  function toggle(slug){
+    const next = new Set(saved)
+    if(next.has(slug)) next.delete(slug)
+    else next.add(slug)
+    try {localStorage.setItem(bookmarkKey,JSON.stringify([...next]));setPersistError(false)}
+    catch {setPersistError(true)}
+    setSaved(next)
+  }
+  function goTo(page){
+    setPage(page)
+    setFilters(defaults)
+    setReset(n=>n+1)
+  }
+  return <>
+    <Header savedPage={savedPage} goTo={goTo} random={()=>open(results[Math.floor(Math.random()*results.length)].slug)} hasResults={results.length>0}/>
+    <main>
+      <div className="container tools">
+        <h1>{savedPage?'Zapisane':'Archiwum'} <span>{savedPage?'klipy':'klipów'}</span></h1>
+        <span className="count" aria-live="polite">{clipCount(results.length)}</span>
+        <Toolbar filters={filters} update={patch=>setFilters({...filters,...patch})} years={years} games={games}/>
+      </div>
+      {persistError && <p role="alert">Zakładki pozostaną dostępne do odświeżenia strony.</p>}
+      {results.length>0 && <Timeline key={JSON.stringify([filters,reset])} clips={results} Card={Card} saved={saved} toggle={toggle} playing={playing} open={open}/>}
+      {!results.length && <div className="empty">
+        {clips.length ? <><Search/><h2>Brak pasujących klipów</h2><button className="secondary" onClick={()=>setFilters(defaults)}>Wyczyść filtry</button></>
+          : <><Bookmark/><h2>Brak zapisanych klipów</h2><p>Kliknij zakładkę przy klipie, żeby zachować go w tej przeglądarce.</p>
+            <button className="secondary" onClick={()=>goTo(false)}>Wróć do osi czasu</button></>}
+      </div>}
+    </main>
+    {current && <Player clip={current} clips={results} saved={saved} toggle={toggle} open={open} close={()=>open(null)}/>}
+  </>
+}
+
+const root = createRoot(document.getElementById('root'))
+fetch(import.meta.env.BASE_URL+'clips.json').then(res=>res.json()).then(({clips})=>{
+  root.render(<App data={clips.map(prepare)}/>)
+}).catch(()=>root.render(<div className="empty">Nie udało się wczytać archiwum.<button className="secondary" onClick={()=>location.reload()}>Spróbuj ponownie</button></div>))
+
+

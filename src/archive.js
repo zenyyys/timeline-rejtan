@@ -6,6 +6,8 @@ const fullFormat = dateFormat({dateStyle:'long',timeStyle:'short'})
 const numericFormat = new Intl.DateTimeFormat('sv-SE', {timeZone:zone})
 export const number = n => new Intl.NumberFormat('pl-PL',{useGrouping:'always'}).format(n)
 export const clipCount = n => number(n) + ' ' + (n===1?'klip':/^[234]$|[^1][234]$/.test(n)?'klipy':'klipów')
+const plural=new Intl.PluralRules('pl-PL')
+export const viewCount=n=>number(n)+' '+({one:'wyświetlenie',few:'wyświetlenia'}[plural.select(n)]||'wyświetleń')
 const normalize = s => s.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replaceAll('ł','l')
 
 export function prepare(c){

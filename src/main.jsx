@@ -1,7 +1,7 @@
 import React, {useEffect, useMemo, useRef, useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {
-  ArrowUpRight, Bookmark, CassetteTape, Minus, Plus,
+  ArrowUpRight, Bookmark, CassetteTape, Sparkles, Minus, Plus,
   CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight,
   Eye, Gamepad2, History, Link2, Play, Search, Shuffle, X
 } from 'lucide-react'
@@ -15,7 +15,8 @@ import {number, clipCount, prepare, filterClips, scales, clipSrc} from './archiv
 
 import Timeline from './Timeline.jsx'
 
-const channelURL = 'https://www.twitch.tv/rejtan2137'
+import {Profiles} from './Profiles.jsx'
+import Wrapped from './Wrapped.jsx'
 const bookmarkKey = 'rejtan2137.saved'
 const defaults = {term:'', year:'', game:''}
 function readBookmarks() {
@@ -23,7 +24,7 @@ function readBookmarks() {
   catch {return new Set()}
 }
 
-function Header({savedPage,goTo,random,hasResults,startTour}) {
+function Header({savedPage,goTo,random,hasResults,startTour,startWrapped}) {
   return <header><div className="container topbar">
     <button className="brand" onClick={()=>goTo(false)}>
       <img width="40" height="40" src={import.meta.env.BASE_URL+'thumbs/avatar.webp'} alt="" />
@@ -32,13 +33,11 @@ function Header({savedPage,goTo,random,hasResults,startTour}) {
     <nav aria-label="Nawigacja">
       <button aria-current={!savedPage?'page':undefined} onClick={()=>goTo(false)}><History/>Oś czasu</button>
       <button aria-current={savedPage?'page':undefined} onClick={()=>goTo(true)}><Bookmark/>Zapisane</button>
+      <button className="wr-link" onClick={startWrapped} title="Rejtan Wrapped" aria-label="Rejtan Wrapped"><Sparkles/>Wrapped</button>
     </nav>
     <button className="primary nostalgia" title="Tryb nostalgii" aria-label="Tryb nostalgii" disabled={!hasResults} onClick={startTour}><CassetteTape/><span>Nostalgia</span></button>
     <button className="secondary random" title="Losuj klip" aria-label="Losuj klip" onClick={random} disabled={!hasResults}><Shuffle/><span>Losuj klip</span></button>
-    <a className="twitch secondary" href={channelURL} target="_blank" rel="noopener noreferrer" aria-label="Kanał Twitch">
-      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fillRule="evenodd" d="M5 1 1 5v15h5v4l4-4h4l8-8V1H5Zm1 2h14v8l-3.5 3.5H13l-3 3v-3H6V3Zm5 3v5h2V6h-2Zm5 0v5h2V6h-2Z"/></svg>
-      <span>Kanał Twitch</span><ArrowUpRight size={16}/>
-    </a>
+    <Profiles/>
   </div></header>
 }
 
@@ -154,6 +153,7 @@ function App({data}){
 
   const [scale,zoom]=useState(3)
   const [year,onYear]=useState(data[0]?.year)
+  const [wrapped,showWrapped]=useState(()=>data.find(c=>location.hash==='#wrapped/'+c.year)?.year)
   const [tour,setTour]=useState(false)
   const focus=useRef(null)
   const clips=useMemo(()=>savedPage?data.filter(c=>saved.has(c.slug)):data,[savedPage,saved,data])
@@ -175,6 +175,11 @@ function App({data}){
     setFilters(defaults)
     setReset(n=>n+1)
   }
+  function setWrapped(value){
+    history.replaceState(null,'',location.pathname+location.search+(value?'#wrapped/'+value:''))
+    showWrapped(value)
+  }
+  if(wrapped) return <Wrapped data={data} choice={wrapped} selectYear={setWrapped} exit={()=>setWrapped(null)} Player={Player} saved={saved} toggle={toggle}/>
   if(tour) return <Nostalgia clips={results} exit={clip=>{
     focus.current=clip.slug
     onYear(clip.year)
@@ -182,7 +187,7 @@ function App({data}){
     setTour(false)
   }}/>
   return <>
-    <Header startTour={()=>setTour(true)} savedPage={savedPage} goTo={goTo} random={()=>open(results[Math.floor(Math.random()*results.length)].slug)} hasResults={results.length>0}/>
+    <Header startWrapped={()=>setWrapped(year)} startTour={()=>setTour(true)} savedPage={savedPage} goTo={goTo} random={()=>open(results[Math.floor(Math.random()*results.length)].slug)} hasResults={results.length>0}/>
     <main>
       <Scenery year={year}/>
       <div className="container tools">

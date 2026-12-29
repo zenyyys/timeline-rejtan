@@ -24,3 +24,20 @@ test('Odmiana liczby klipów',()=>{
   assert.deepEqual([1,2,12,22,121].map(clipCount),['1 klip','2 klipy','12 klipów','22 klipy','121 klipów'])
 })
 
+import {periods,scales} from '../src/archive.js'
+test('Każda skala zachowuje wszystkie klipy i kolejność dat',()=>{
+  const results=filterClips(clips,{term:''})
+  const keys=['year','month','day','slug']
+  for(const [level,key] of keys.entries()){
+    const groups=periods(results,level)
+    assert.equal(groups.length,new Set(results.map(c=>c[key])).size,scales[level])
+    assert.deepEqual(groups.flatMap(g=>g.items),results)
+    for(const g of groups) assert.equal(g.cover.views,Math.max(...g.items.map(c=>c.views)))
+  }
+})
+test('Zoom rozróżnia dni po obu stronach północy w Warszawie',()=>{
+  const items=['2026-03-31T21:59:59Z','2026-03-31T22:00:00Z'].map(date=>prepare({...clips[0],date}))
+  assert.equal(periods(items,0).length,1)
+  assert.equal(periods(items,1).length,2)
+  assert.deepEqual(periods(items,2).map(p=>p.key),['2026-03-31','2026-04-01'])
+})

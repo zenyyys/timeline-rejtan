@@ -1,10 +1,38 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {existsSync} from 'node:fs'
-import {filterClips,prepare,clipCount} from '../src/archive.js'
+import {filterClips,prepare,clipCount,viewCount} from '../src/archive.js'
+import {recap} from '../src/recap.js'
 import data from '../public/clips.json' with {type:'json'}
 
 const clips = data.clips.map(prepare)
+test('Wrapped liczy każdy klip dokładnie raz w jego roku i miesiącu',()=>{
+  const original=clips.slice()
+  for(const year of new Set(clips.map(c=>c.year))){
+    const r=recap(clips,year)
+    const subset=clips.filter(c=>c.year===year)
+    assert.equal(r.views,subset.reduce((a,c)=>a+c.views,0))
+    assert.equal(r.seconds,Math.round(subset.reduce((a,c)=>a+c.seconds,0)))
+    assert.equal(r.days,new Set(subset.map(c=>c.day)).size)
+    assert.equal(r.byMonth.length,12)
+    assert.equal(r.peak.items.length,Math.max(...r.byMonth.map(m=>m.items.length)))
+    assert.equal(r.ranked[0].views,Math.max(...subset.map(c=>c.views)))
+    assert.deepEqual(r.byMonth.flatMap(m=>m.items.map(c=>c.slug)).sort(),subset.map(c=>c.slug).sort())
+    for(const [i,m] of r.byMonth.entries())assert.ok(m.items.every(c=>+c.day.slice(5,7)===i+1))
+    for(const groups of [r.authors,r.games]){
+      for(const [i,g] of groups.entries()){
+        if(i)assert.ok(g.items.length<=groups[i-1].items.length)
+        assert.equal(g.items[0].views,Math.max(...g.items.map(c=>c.views)))
+      }
+    }
+  }
+  assert.deepEqual(clips,original)
+})
+test('Wrapped skraca pokaz dla jednego klipu i pomija puste lata',()=>{
+  assert.equal(recap([],clips[0].year),null)
+  assert.deepEqual(recap([clips[0]],clips[0].year).scenes.map(([id])=>id),['cover','numbers','hits','final'])
+  assert.deepEqual([1,12,54].map(viewCount),['1 wyświetlenie','12 wyświetleń','54 wyświetlenia'])
+})
 test('Wszystkie punkty od lewej do prawej mają rosnące daty',()=>{
   const results=filterClips(clips,{term:''})
   assert.ok(results.length>0)

@@ -11,15 +11,43 @@ async function get(url,options) {
   return res.text()
 }
 
+function addClip(c){
+  clips.set(c.slug,{slug:c.slug,title:c.title.trim() || 'Klip bez tytułu',date:c.createdAt,
+    seconds:c.durationSeconds,views:c.viewCount,thumbnail:c.thumbnailURL,
+    game:c.game?.displayName || 'Inne',author:c.curator?.displayName || null})
+}
 // Public channel listings are limited. Keep earlier snapshots across refreshes.
-async function publicListings(){
+async function publicListings(file){
   const old = await readFile('public/clips.json','utf8').catch(err=>{
     if (err.code !== 'ENOENT') throw err
   })
-  if(old) for(const c of JSON.parse(old).clips) clips.set(c.slug,c)
+  if(old){
+    const saved=JSON.parse(old)
+    channel=saved.channel
+    for(const c of saved.clips) clips.set(c.slug,c)
+  }
   const html = await get('https://www.twitch.tv/'+login+'/clips')
   const client = html.match(/clientId="([a-z0-9]+)"/i)?.[1]
   if (!client) throw new Error('Public Twitch client unavailable')
+  if(file && channel){
+    const ids=[...new Set((await readFile(file,'utf8')).trim().split(/\s+/))].filter(id=>!clips.has(id))
+    if(ids.some(id=>!/^[a-zA-Z0-9_-]+$/.test(id)))throw Error('Niepoprawny identyfikator klipu')
+    const query='query PublicClip($slug:ID!) {clip(slug:$slug) {broadcaster {id} slug title createdAt durationSeconds viewCount thumbnailURL(width:480,height:272) game {displayName} curator {displayName}}}'
+    for(let i=0;i<ids.length;i+=10){
+      const batch=ids.slice(i,i+10)
+      const payload=JSON.parse(await get('https://gql.twitch.tv/gql',{
+        method:'POST',headers:{'Client-ID':client,'Content-Type':'text/plain'},
+        body:JSON.stringify(batch.map(slug=>({query,variables:{slug}})))
+      }))
+      if(!Array.isArray(payload)||payload.length!==batch.length)throw Error('Niepełna odpowiedź Twitcha')
+      for(const entry of payload){
+        if(entry.errors)throw Error(entry.errors[0].message)
+        const c=entry.data.clip
+        if(c?.broadcaster?.id===broadcaster && batch.includes(c.slug))addClip(c)
+      }
+    }
+    return
+  }
   for(const period of ['ALL_TIME','LAST_MONTH','LAST_WEEK','LAST_DAY']){
     const query = `query ChannelClips($login:String!) {
       user(login:$login) { id displayName profileImageURL(width:150)
@@ -37,16 +65,12 @@ async function publicListings(){
     const {id, displayName, profileImageURL, clips:page} = payload.data.user
     if (id !== broadcaster) throw new Error('Unexpected channel')
     channel = {login,displayName,profileImageURL}
-    for (const {node:c} of page.edges) {
-      clips.set(c.slug,{slug:c.slug,title:c.title.trim() || 'Klip bez tytułu',date:c.createdAt,
-        seconds:c.durationSeconds,views:c.viewCount,thumbnail:c.thumbnailURL,
-        game:c.game?.displayName || 'Inne',author:c.curator?.displayName || null})
-    }
+    for (const {node:c} of page.edges) addClip(c)
     console.log(period,page.edges.length)
   }
 }
 
-await publicListings()
+await publicListings(process.argv[2])
 if(!clips.size) throw new Error('No clips found')
 console.log('Klipy:', clips.size)
 const result={channel,updated:new Date().toISOString(),clips:[...clips.values()].sort((a,b)=>b.date.localeCompare(a.date))}

@@ -35,8 +35,10 @@ export function recap(clips,year){
     if(authors.length)scenes.push(['authors','Autorzy klipów'])
   }
   scenes.push(['final','Pamiątka'])
+  // Sum integer milliseconds so the ranking order can't change rounding at half a second.
+  const milliseconds=ranked.reduce((total,c)=>total+Math.round(c.seconds*1000),0)
   return {year,ranked,authors,games,byMonth,peak,scenes,colors:palette[year]||palette[2026],
-    views:sum(ranked,'views'),seconds:Math.round(sum(ranked,'seconds')),days:new Set(ranked.map(c=>c.day)).size}
+    views:sum(ranked,'views'),seconds:Math.round(milliseconds/1000),days:new Set(ranked.map(c=>c.day)).size}
 }
 export const timeSum=s=>s<60?s+' s':Math.floor(s/60)+' min '+s%60+' s'
 

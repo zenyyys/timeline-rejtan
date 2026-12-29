@@ -109,6 +109,8 @@ function Calendar({r,watch}){
 function Games({r,watch}){
   const [current,choose]=useState(0)
   const game=r.games[current]
+  const pageSize=6
+  const start=Math.floor(current/pageSize)*pageSize
   const percent=Math.round(game.items.length*100/r.ranked.length)
   return <section className="wr-games">
     <div className="wr-disc" style={{'--amount':percent+'%'}}>
@@ -118,10 +120,16 @@ function Games({r,watch}){
       <p className="wr-kicker"><Clapperboard/>Kategorie na Twitchu</p>
       <h2 className={game.name.length>28?'wr-long':''}>{game.name}</h2>
       <button className="wr-text" onClick={()=>watch(game.items[0])}><Play fill="currentColor"/>Odtwórz najpopularniejszy klip</button>
-      <div className="wr-tags">{r.games.map((g,i)=>
-        <button key={g.name} title={g.name} aria-pressed={i===current} onClick={()=>choose(i)}>
+      <div className="wr-tags">{r.games.slice(start,start+pageSize).map((g,i)=>
+        <button key={g.name} title={g.name} aria-pressed={start+i===current} onClick={()=>choose(start+i)}>
           <span>{g.name}</span> <b>{g.items.length}</b>
-        </button>)}</div>
+        </button>)}
+        {r.games.length>pageSize&&<div className="wr-game-pages">
+          <button title="Poprzednie kategorie" disabled={!start} onClick={()=>choose(start-pageSize)}><ChevronLeft size={16}/></button>
+          {1+start/pageSize} / {Math.ceil(r.games.length/pageSize)}
+          <button title="Następne kategorie" disabled={start+pageSize>=r.games.length} onClick={()=>choose(start+pageSize)}><ChevronRight size={16}/></button>
+        </div>}
+      </div>
     </div>
   </section>
 }

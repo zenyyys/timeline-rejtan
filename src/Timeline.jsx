@@ -172,6 +172,8 @@ export default function Timeline({items,Card,playing,scale,focus,zoom,onYear,...
     rail.current.classList.remove('dragging')
   }
   const position=clamp(index,0,count-1)
+  // Keep the entire scroll range, mounting only the cards near the viewport.
+  const first=Math.max(0,position-24),end=Math.min(count,position+25)
   const offset = count===1 ? -.46 : position>=count/2 ? -.5 : .5
   return <>
     <div className="rail" ref={rail} role="region" aria-label="Oś czasu klipów" tabIndex={0}
@@ -180,7 +182,8 @@ export default function Timeline({items,Card,playing,scale,focus,zoom,onYear,...
       onClickCapture={e=>{if(moved.current && e.detail){e.preventDefault();e.stopPropagation()}}}
       onDragStart={e=>e.preventDefault()}>
       <div className="track">
-        {clips.map((period,i)=><div className={'event '+((count-i)%2?'above':'below')+(position===i?' selected':'')} key={period.key}>
+        <div aria-hidden="true" style={{flex:'none',width:'calc(var(--step) * '+first+')'}}/>
+        {clips.slice(first,end).map((period,j)=><div className={'event '+((count-first-j)%2?'above':'below')+(position===first+j?' selected':'')} key={period.key}>
           <div className="pin"/>
           <time dateTime={scale===3?period.cover.date:period.key} title={scale===3?period.cover.full:period.label}>{period.label}</time>
           {scale===3 ? <Card clip={period.cover} {...props}/> :
@@ -189,6 +192,7 @@ export default function Timeline({items,Card,playing,scale,focus,zoom,onYear,...
               zoom(scale+1)
             }}/>}
         </div>)}
+        <div aria-hidden="true" style={{flex:'none',width:'calc(var(--step) * '+(count-end)+')'}}/>
         <Traveller key={scale} step={position} style={{'--shift':position-(count-1)/2+offset}}/>
       </div>
     </div>

@@ -1,17 +1,13 @@
-name: Deploy to GitHub Pages
+name: Rejtan • Twitch i GitHub Pages
 
 on:
   push:
     branches: [main]
   schedule:
-    # Refresh the clip archive once a day (05:17 UTC).
-    - cron: '17 5 * * *'
+    - cron: '17 5 * * *' # 05:17 UTC
   workflow_dispatch:
 
-permissions:
-  contents: read
-  pages: write
-  id-token: write
+permissions: {}
 
 concurrency:
   group: pages
@@ -19,26 +15,51 @@ concurrency:
 
 jobs:
   build:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
         with:
-          node-version: 22
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
           cache: npm
       - run: npm ci
-      # Regenerates public/clips.json and the thumbnails from Twitch.
-      # If Twitch is unreachable the committed snapshot is deployed instead.
-      - run: npm run sync
-        continue-on-error: true
-      - run: npm run build
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - name: Pobierz klipy i miniatury z Twitcha
+        run: npm run sync:all
+        env:
+          TWITCH_CLIENT_ID: ${{ secrets.TWITCH_CLIENT_ID }}
+          TWITCH_CLIENT_SECRET: ${{ secrets.TWITCH_CLIENT_SECRET }}
+      - name: Sprawdź archiwum i zbuduj stronę
+        run: |
+          npm test
+          npm run build
+      - name: Zachowaj zmiany w archiwum
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add -- public/clips.json public/thumbs
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Odśwież archiwum klipów Twitcha"
+          gh auth setup-git
+          git push origin HEAD:main
+      - uses: actions/upload-pages-artifact@v4
         with:
           path: dist
+
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

@@ -141,6 +141,8 @@
 .wr-games .wr-text{margin-top:20px}
 .wr-tags{flex-wrap:wrap}
 .wr-tags button{max-width:48%;font-size:13px;padding:9px 11px}
+.wr-tags .wr-game-pages{display:flex;align-items:center;gap:12px;flex-basis:100%;grid-column:1/-1;font-size:13px}
+.wr-tags .wr-game-pages button{padding:7px 12px}
 .wr-board button{min-height:min(12cqh,85px);width:100%;min-width:0}
 .wr-board button b{width:24px}
 .wr-board button small{margin-left:auto;font-size:14px;white-space:nowrap}

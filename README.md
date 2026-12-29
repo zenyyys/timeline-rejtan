@@ -1,8 +1,5 @@
 # Rejtan2137 — oś czasu klipów
 
-Strona jest hostowana za darmo na GitHub Pages: https://zenyyys.github.io/timeline-rejtan/
-Każdy push na gałąź `main` oraz codzienny harmonogram w GitHub Actions odświeżają archiwum klipów, budują stronę i publikują ją automatycznie.
-
 W katalogu projektu uruchom `npm ci` przy pierwszej instalacji, a następnie `npm run dev`. Adres strony to http://localhost:2137/. Projekt korzysta z Node.js 22.12 lub nowszego.
 
 ## Obsługa
@@ -15,15 +12,38 @@ Każdy punkt oznacza jeden klip. Odległość między punktami jest stała bez w
 
 Przycisk z gwiazdkami otwiera podsumowanie roku widocznego na osi czasu. Rok można też wybrać na górze pokazu. Adres zawiera rok, np. `/#wrapped/2026`. Po uruchomieniu prezentacja przechodzi przez kolejne rozdziały. Możesz używać strzałek, przesuwać palcem lub wybierać rozdziały na pasku u góry. Wybranie miesiąca, kategorii lub miejsca w rankingu wstrzymuje pokaz. Ostatnia plansza pozwala zapisać lokalnie plakat PNG 1080 × 1920.
 
-Podsumowanie uwzględnia wszystkie klipy z archiwum dodane w danym roku, niezależnie od filtrów osi. Liczby wyświetleń dotyczą całego okresu od publikacji do ostatniego odczytu danego klipu. Archiwum zawiera tylko część klipów z Twitcha. Ranking autorów i kategorii opiera się na liczbie klipów, a przy remisie na sumie ich wyświetleń. Menu „Profile” zawiera zewnętrzne odnośniki do Twitcha, YouTube, TikToka i Instagrama.
+Podsumowanie uwzględnia wszystkie klipy z archiwum dodane w danym roku, niezależnie od filtrów osi. Liczby wyświetleń dotyczą całego okresu od publikacji do ostatniego odczytu danego klipu. Archiwum zachowuje także wcześniej zapisane pozycje, które mogą nie być już odtwarzalne. Ranking autorów i kategorii opiera się na liczbie klipów, a przy remisie na sumie ich wyświetleń. Menu „Profile” zawiera zewnętrzne odnośniki do Twitcha, YouTube, TikToka i Instagrama.
 
 ## Dane i publikacja
 
-`npm run sync` pobiera metadane z publicznych zestawień Twitcha dla kanału rejtan2137 (cały okres, miesiąc, tydzień, dzień) i zapisuje lokalnie miniatury. Pobieranie obejmuje pierwszą stronę każdego zestawienia. Skrypt zachowuje wcześniejsze wpisy, więc klip usunięty z Twitcha może pozostać na osi. Publiczny interfejs witryny może ulec zmianie. Synchronizacja jest ręczna. Jeżeli nie powiedzie się, strona nadal korzysta z ostatniej zapisanej listy.
+### Codzienna publikacja na GitHub Pages
+
+[Strona](https://zenyyys.github.io/timeline-rejtan/) aktualizuje się codziennie o 05:17 UTC (06:17 zimą i 07:17 latem w Polsce), po zmianach na gałęzi `main` oraz po ręcznym uruchomieniu. GitHub może opóźnić start. W zakładce [Actions](https://github.com/zenyyys/timeline-rejtan/actions/workflows/deploy.yml) wybierz **Run workflow** dla gałęzi `main`, aby odświeżyć stronę od razu.
+
+Workflow korzysta z sekretów repozytorium `TWITCH_CLIENT_ID` i `TWITCH_CLIENT_SECRET` tylko podczas importu. W razie zmiany kluczy zaktualizuj je w **Settings → Secrets and variables → Actions**. Źródłem publikacji w **Settings → Pages** jest **GitHub Actions**.
+
+Po synchronizacji workflow uruchamia testy i buduje stronę. Zapisuje zmiany w `public/clips.json` i `public/thumbs` na gałęzi `main`, a na Pages wysyła wyłącznie zawartość `dist`. W przypadku błędu pozostaje ostatnia działająca wersja strony. Gdy przez 60 dni w publicznym repozytorium nie ma aktywności, GitHub może wyłączyć harmonogram. Można go wznowić przyciskiem **Enable workflow** w zakładce Actions.
+
+### Synchronizacja całego okresu przez Twitch Helix
+
+1. Zaloguj się na własne konto Twitch z włączonym 2FA w [konsoli deweloperskiej](https://dev.twitch.tv/console/apps). Nie musisz mieć dostępu do konta Rejtana.
+2. Wybierz **Register Your Application**, podaj unikalną nazwę i dodaj `http://localhost:2137` do **OAuth Redirect URLs**. Wybierz kategorię pasującą do aplikacji i typ **Confidential**. Po rejestracji otwórz **Manage** i wygeneruj **New Secret** dla tej aplikacji.
+3. W folderze projektu otwórz plik `.env`. W przypadku instalacji z ZIP utwórz go z kopii `.env.example`. Wpisz po znaku równości odpowiednio wartości **Client ID** i **Client Secret**. Nie wysyłaj ich na czat i nie publikuj pliku. Zostaw go poza katalogami `public` i `dist`.
+4. Uruchom `npm run sync:all` w folderze projektu. Po zakończeniu odśwież stronę. Na Windowsie w PowerShell możesz użyć `npm.cmd run sync:all`.
+
+Skrypt pobiera token aplikacji i przegląda klipy kanału od daty założenia konta w przedziałach po 30 dni. Dzieli okresy na mniejsze przy dużej liczbie klipów. Porównuje wyniki z rankingiem bez filtra dat i osobno sprawdza poprzednie wpisy, których brakuje w obu zestawieniach. Zachowuje poprzednie nagrania i aktualizuje je po identyfikatorze. Wypisuje osobno liczbę wyników API i liczbę wpisów zachowanych tylko w archiwum. Po aktualizacji oś czasu, tryb nostalgii i Wrapped korzystają z tej samej listy.
+
+[Rejestracja aplikacji Twitch](https://dev.twitch.tv/docs/authentication/register-app/) · [Dokumentacja klipów](https://dev.twitch.tv/docs/api/reference/clips)
+
+### Import bez danych aplikacji
+
+`npm run sync` pobiera metadane z publicznych zestawień Twitcha dla kanału rejtan2137 (cały okres, miesiąc, tydzień, dzień) i zapisuje lokalnie miniatury. Pobieranie obejmuje pierwszą stronę każdego zestawienia. Skrypt zachowuje wcześniejsze wpisy, więc klip usunięty z Twitcha może pozostać na osi. Publiczny interfejs witryny może ulec zmianie. Ten wariant importu jest ręczny. Jeżeli nie powiedzie się, strona nadal korzysta z ostatniej zapisanej listy.
+
+Można też zapisać w pliku tekstowym adresy klipów lub użyć zapisanego HTML z listy klipów kanału. Polecenie `npm run sync -- "klipy.html"` doda brakujące wpisy, jeśli Twitch udostępnia ich dane. Ta metoda uwzględnia wyłącznie odnośniki obecne w pliku.
 
 Wideo jest odtwarzane z Twitcha i wymaga internetu. Przycisk Twitch w odtwarzaczu otwiera źródło klipu.
 
-`npm run build` tworzy katalog `dist` dla hostingu statycznego; ścieżki zasobów są względne, więc strona działa też pod ścieżką projektu GitHub Pages. Publikacją zajmuje się workflow `.github/workflows/deploy.yml`. Podgląd produkcyjny uruchamia `npm run preview`.
+`npm run build` tworzy katalog `dist` dla hostingu statycznego. Ścieżki względne obsługują również strony projektów GitHub Pages w podkatalogu repozytorium. Po synchronizacji powtórz budowanie i opublikuj samą zawartość `dist`. Podgląd produkcyjny uruchamia `npm run preview`.
 
 
 ## Skala, krajobrazy i tryb nostalgii

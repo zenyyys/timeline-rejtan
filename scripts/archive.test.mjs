@@ -3,16 +3,34 @@ import assert from 'node:assert/strict'
 import {existsSync} from 'node:fs'
 import {filterClips,prepare,clipCount,viewCount} from '../src/archive.js'
 import {recap} from '../src/recap.js'
+import {collectClips} from './helix.mjs'
 import data from '../public/clips.json' with {type:'json'}
 
 const clips = data.clips.map(prepare)
+test('Helix pobiera również klipy poza limitem tysiąca, bez duplikatów na granicach dat',async()=>{
+  const ninetyDays=90*86400000
+  const rows=Array.from({length:1527},(_,i)=>({id:String(i),time:i*1000}))
+  rows.push({id:'boundary',time:ninetyDays},{id:'next',time:ninetyDays+1000})
+  const page=async(start,end,cursor)=>{
+    const items=rows.filter(c=>c.time>=Date.parse(start)&&c.time<Date.parse(end)).slice(0,1000)
+    const offset=Number(cursor||0),next=offset+100
+    return {data:items.slice(offset,next),pagination:next<items.length?{cursor:String(next)}:{}}
+  }
+  const result=await collectClips(page,0,ninetyDays+2000)
+  assert.equal(result.length,rows.length)
+  assert.deepEqual(new Set(result),new Set(rows))
+})
+test('Helix przerywa import w razie uszkodzonej strony lub zapętlonego kursora',async()=>{
+  await assert.rejects(collectClips(async()=>({data:[]}),0,5000),/Niepełna/)
+  await assert.rejects(collectClips(async()=>({data:[],pagination:{cursor:'loop'}}),0,10000),/podzielić/)
+})
 test('Wrapped liczy każdy klip dokładnie raz w jego roku i miesiącu',()=>{
   const original=clips.slice()
   for(const year of new Set(clips.map(c=>c.year))){
     const r=recap(clips,year)
     const subset=clips.filter(c=>c.year===year)
     assert.equal(r.views,subset.reduce((a,c)=>a+c.views,0))
-    assert.equal(r.seconds,Math.round(subset.reduce((a,c)=>a+c.seconds,0)))
+    assert.equal(r.seconds,Math.round(subset.reduce((a,c)=>a+Math.round(c.seconds*1000),0)/1000))
     assert.equal(r.days,new Set(subset.map(c=>c.day)).size)
     assert.equal(r.byMonth.length,12)
     assert.equal(r.peak.items.length,Math.max(...r.byMonth.map(m=>m.items.length)))
@@ -27,6 +45,10 @@ test('Wrapped liczy każdy klip dokładnie raz w jego roku i miesiącu',()=>{
     }
   }
   assert.deepEqual(clips,original)
+})
+test('Wrapped zaokrągla sumę długości klipów dopiero na końcu',()=>{
+  const items=[10.1,10.1,10.1,10.1,10.1].map(seconds=>({...clips[0],seconds}))
+  assert.equal(recap(items,items[0].year).seconds,51)
 })
 test('Wrapped skraca pokaz dla jednego klipu i pomija puste lata',()=>{
   assert.equal(recap([],clips[0].year),null)

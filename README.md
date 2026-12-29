@@ -19,3 +19,17 @@ Wideo jest odtwarzane z Twitcha i wymaga internetu. Przycisk Twitch w odtwarzacz
 
 `npm run build` tworzy katalog `dist` dla hostingu statycznego; ścieżki zasobów są względne, więc strona działa też pod ścieżką projektu GitHub Pages. Publikacją zajmuje się workflow `.github/workflows/deploy.yml`. Podgląd produkcyjny uruchamia `npm run preview`.
 
+
+## Skala, krajobrazy i tryb nostalgii
+
+Przyciski − i + lub menu skali zmieniają widok od lat przez miesiące i dni po pojedyncze klipy. Kliknięcie karty okresu przybliża oś. Zdjęcie na karcie okresu pochodzi z klipu o największej liczbie wyświetleń w tym okresie.
+
+Sceneria, pora dnia i pogoda zależą od aktywnego roku. Podświetlony punkt i pikselowy Rejtan pokazują miejsce na osi. Ustawienie systemowe ograniczenia ruchu wyłącza animacje.
+
+Przycisk z kasetą uruchamia tryb nostalgii od najstarszego nagrania z aktualnych wyników. Możesz przeskakiwać między nagraniami, wstrzymać przejścia lub wrócić do osi klawiszem Esc. Po ostatnim klipie możesz zacząć od nowa.
+
+Osadzony odtwarzacz klipów Twitcha nie udostępnia zdarzenia końca filmu. Zmiana nagrania zależy od długości z metadanych z zapasem 3 sekund. Licznik zatrzymuje się w ukrytej karcie. Przycisk wstrzymania przejść działa niezależnie od pauzy filmu w odtwarzaczu. Jeśli przeglądarka zablokuje autostart, użyj przycisku odtwarzania na filmie.
+
+### Pełny ekran całego seansu
+
+W trybie nostalgii użyj przycisku „Pełny ekran” w górnym pasku okna (na telefonie ma ikonę czterech narożników). Ten przycisk powiększa cały seans. Po przejściu do następnego filmu pozostają widoczne kontrolki seansu. Przycisk „Opuść pełny ekran” przywraca poprzedni widok. Jeśli przeglądarka nie zezwoli na pełny ekran, odtwarzacz wypełni okno. Wbudowany przycisk Twitcha dotyczy tylko bieżącego filmu.

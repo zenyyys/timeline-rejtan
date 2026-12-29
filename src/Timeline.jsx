@@ -1,6 +1,7 @@
 import React, {useLayoutEffect,useMemo, useRef, useState} from 'react'
 import {ChevronFirst,ChevronLast,ChevronLeft,ChevronRight,Layers,ZoomIn} from 'lucide-react'
 
+import {scrollIndex} from './rail.js'
 import {Traveller} from './Rejtan.jsx'
 import {periods,clipCount,scales} from './archive.js'
 
@@ -51,12 +52,12 @@ function Navigator({clips,index,jump,move,locked}){
   </footer>
 }
 
-function PeriodCard({period,drill,scale}){
+function PeriodCard({period,drill,scale,near}){
   const count=period.items.length
   return <article className="card period-card">
     <button className="clip" onClick={drill} aria-label={'Przybliż '+period.label+', '+clipCount(count)}>
       <span className="preview">
-        <img loading="lazy" src={import.meta.env.BASE_URL+'thumbs/'+period.cover.slug+'.webp'} alt="" onError={e=>{
+        <img loading={near?'eager':'lazy'} src={import.meta.env.BASE_URL+'thumbs/'+period.cover.slug+'.webp'} alt="" onError={e=>{
           if(e.currentTarget.src!==period.cover.thumbnail) e.currentTarget.src=period.cover.thumbnail
         }}/>
         <span className="play"><ZoomIn/></span>
@@ -79,7 +80,6 @@ export default function Timeline({items,Card,playing,scale,focus,zoom,onYear,liv
   const [index,setIndex] = useState(clips.length-1)
   const drag = useRef(null)
   const moved = useRef(false)
-  const geometry = useRef({})
   const count = clips.length
 
   function select(i){
@@ -94,6 +94,8 @@ export default function Timeline({items,Card,playing,scale,focus,zoom,onYear,liv
     const el = rail.current
     const max = el.scrollWidth-el.clientWidth
     i=clamp(i,0,count-1)
+    // Long smooth jumps can outrun the mounted cards.
+    if(Math.abs(i-active.current)>12) instant=true
     if(!max || instant) select(i)
     el.scrollTo({left:max*i/Math.max(1,count-1),behavior:instant?'instant':behavior()})
   }
@@ -101,18 +103,13 @@ export default function Timeline({items,Card,playing,scale,focus,zoom,onYear,liv
     jump(active.current+direction)
   }
   function track(){
-    const el=rail.current
-    const max=el.scrollWidth-el.clientWidth
-    if(!max || geometry.current.max!==max) return
-    const i=clamp(Math.round((count-1)*el.scrollLeft/max),0,count-1)
-    if(active.current!==i) select(i)
+    const i=scrollIndex(rail.current,count)
+    if(i!==null && active.current!==i) select(i)
   }
 
   useLayoutEffect(()=>{
     const el = rail.current
     function measure(){
-      const max = el.scrollWidth-el.clientWidth
-      geometry.current={max}
       setLocked(count<=1)
       const idx=clips.findIndex(p=>p.items.some(c=>c.slug===focus.current))
       jump(idx<0 ? count-1:idx,true)
@@ -125,7 +122,7 @@ export default function Timeline({items,Card,playing,scale,focus,zoom,onYear,liv
       e.preventDefault()
       const scale = e.deltaMode===1 ? 32 : e.deltaMode===2 ? el.clientWidth : 1
       // Wheel down goes back into the archive. Native horizontal gestures keep their direction.
-      if(geometry.current.max===0){move(Math.sign(Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:-e.deltaY));return}
+      if(el.scrollWidth<=el.clientWidth){move(Math.sign(Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:-e.deltaY));return}
       el.scrollLeft+=scale*(Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:-e.deltaY)
     }
     function key(e){
@@ -181,18 +178,21 @@ export default function Timeline({items,Card,playing,scale,focus,zoom,onYear,liv
       onPointerLeave={e=>{if(!e.currentTarget.hasPointerCapture(e.pointerId)) up()}}
       onClickCapture={e=>{if(moved.current && e.detail){e.preventDefault();e.stopPropagation()}}}
       onDragStart={e=>e.preventDefault()}>
-      <div className="track">
-        <div aria-hidden="true" style={{flex:'none',width:'calc(var(--step) * '+first+')'}}/>
-        {clips.slice(first,end).map((period,j)=><div className={'event '+((count-first-j)%2?'above':'below')+(position===first+j?' selected':'')} key={period.key}>
-          <div className="pin"/>
-          <time dateTime={scale===3?period.cover.date:period.key} title={scale===3?period.cover.full:period.label}>{period.label}</time>
-          {scale===3 ? <Card clip={period.cover} {...props}/> :
-            <PeriodCard period={period} scale={scale} drill={()=>{
-              focus.current=period.items.at(-1).slug
-              zoom(scale+1)
-            }}/>}
-        </div>)}
-        <div aria-hidden="true" style={{flex:'none',width:'calc(var(--step) * '+(count-end)+')'}}/>
+      <div className="track" style={{'--count':count}}>
+        {clips.slice(first,end).map((period,j)=>{
+          const slot=first+j
+          const near=Math.abs(position-slot)<=8
+          return <div key={period.key} style={{'--slot':slot-count/2}}
+            className={'event '+((count-slot)%2?'above':'below')+(position===slot?' selected':'')}>
+            <div className="pin"/>
+            <time dateTime={scale===3?period.cover.date:period.key} title={scale===3?period.cover.full:period.label}>{period.label}</time>
+            {scale===3 ? <Card near={near} clip={period.cover} {...props}/> :
+              <PeriodCard near={near} period={period} scale={scale} drill={()=>{
+                focus.current=period.items.at(-1).slug
+                zoom(scale+1)
+              }}/>}
+          </div>
+        })}
         <Traveller key={scale} step={position} live={live} style={{
           '--shift':position-(count-1)/2+offset,
           '--clearance':Math.sign(offset)*((count-position)%2?-1:1)

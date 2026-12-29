@@ -83,11 +83,11 @@ function Save({clip,saved,toggle}){
   </button>
 }
 
-function Card({clip,open,saved,toggle}){
+function Card({clip,open,saved,toggle,near}){
   return <article className="card">
     <button className="clip" onClick={()=>open(clip.slug)} aria-label={'Odtwórz '+clip.title+', '+clip.full}>
       <span className="preview">
-        <img loading="lazy" src={import.meta.env.BASE_URL+'thumbs/'+clip.slug+'.webp'} alt="" onError={e=>{
+        <img loading={near?'eager':'lazy'} src={import.meta.env.BASE_URL+'thumbs/'+clip.slug+'.webp'} alt="" onError={e=>{
           if(e.currentTarget.src!==clip.thumbnail) e.currentTarget.src=clip.thumbnail
         }}/>
         <span className="play"><Play size={22} fill="white"/></span>

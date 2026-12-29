@@ -4,11 +4,27 @@ import {existsSync,mkdtempSync,mkdirSync,writeFileSync,copyFileSync,rmSync,readF
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {checkArchive} from './monthly-check.mjs'
+import {scrollIndex} from '../src/rail.js'
 import {channelLive} from '../src/channel.js'
 import {filterClips,prepare,clipCount,viewCount} from '../src/archive.js'
 import {recap} from '../src/recap.js'
 import {collectClips} from './helix.mjs'
 import data from '../public/clips.json' with {type:'json'}
+
+test('oś śledzi klipy w obu kierunkach mimo zmian szerokości o piksel',()=>{
+  const rail={clientWidth:1366,scrollWidth:253266,scrollLeft:0}
+  for(const direction of [1,-1]){
+    for(let n=0;n<902;n++){
+      const index=direction===1?n:901-n
+      rail.scrollWidth=253266+n%2
+      rail.scrollLeft=Math.round(index*251900/901)
+      assert.equal(scrollIndex(rail,902),index)
+    }
+  }
+  assert.equal(scrollIndex({...rail,scrollLeft:-4},902),0)
+  assert.equal(scrollIndex({...rail,scrollLeft:252000},902),901)
+  assert.equal(scrollIndex({...rail,scrollWidth:1366},3),null)
+})
 
 const clips = data.clips.map(prepare)
 test('Rejtan wykrywa start i zakończenie transmisji bez danych logowania',async()=>{

@@ -1,14 +1,17 @@
-import React, {useEffect, useRef, useState} from 'react'
+import React, {useEffect, useMemo, useRef, useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {
-  ArrowUpRight, Bookmark,
+  ArrowUpRight, Bookmark, CassetteTape, Minus, Plus,
   CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight,
   Eye, Gamepad2, History, Link2, Play, Search, Shuffle, X
 } from 'lucide-react'
 import '@fontsource-variable/inter'
 import '@fontsource-variable/manrope'
 import './style.css'
-import {number, clipCount, prepare, filterClips} from './archive.js'
+import './journey.css'
+import Nostalgia from './Nostalgia.jsx'
+import {Scenery} from './Scenery.jsx'
+import {number, clipCount, prepare, filterClips, scales, clipSrc} from './archive.js'
 
 import Timeline from './Timeline.jsx'
 
@@ -20,7 +23,7 @@ function readBookmarks() {
   catch {return new Set()}
 }
 
-function Header({savedPage,goTo,random,hasResults}) {
+function Header({savedPage,goTo,random,hasResults,startTour}) {
   return <header><div className="container topbar">
     <button className="brand" onClick={()=>goTo(false)}>
       <img width="40" height="40" src={import.meta.env.BASE_URL+'thumbs/avatar.webp'} alt="" />
@@ -30,7 +33,8 @@ function Header({savedPage,goTo,random,hasResults}) {
       <button aria-current={!savedPage?'page':undefined} onClick={()=>goTo(false)}><History/>Oś czasu</button>
       <button aria-current={savedPage?'page':undefined} onClick={()=>goTo(true)}><Bookmark/>Zapisane</button>
     </nav>
-    <button className="primary" aria-label="Losuj klip" onClick={random} disabled={!hasResults}><Shuffle/><span>Losuj klip</span></button>
+    <button className="primary nostalgia" title="Tryb nostalgii" aria-label="Tryb nostalgii" disabled={!hasResults} onClick={startTour}><CassetteTape/><span>Nostalgia</span></button>
+    <button className="secondary random" title="Losuj klip" aria-label="Losuj klip" onClick={random} disabled={!hasResults}><Shuffle/><span>Losuj klip</span></button>
     <a className="twitch secondary" href={channelURL} target="_blank" rel="noopener noreferrer" aria-label="Kanał Twitch">
       <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fillRule="evenodd" d="M5 1 1 5v15h5v4l4-4h4l8-8V1H5Zm1 2h14v8l-3.5 3.5H13l-3 3v-3H6V3Zm5 3v5h2V6h-2Zm5 0v5h2V6h-2Z"/></svg>
       <span>Kanał Twitch</span><ArrowUpRight size={16}/>
@@ -56,6 +60,18 @@ function Toolbar({filters,update,years,games}){
     </div>
     <Select icon={CalendarDays} label="Rok" options={years} placeholder="Wszystkie lata" value={filters.year} onChange={year=>update({year})}/>
     <Select icon={Gamepad2} label="Kategoria" options={games} placeholder="Wszystkie kategorie" value={filters.game} onChange={game=>update({game})}/>
+  </div>
+}
+
+function Zoom({scale,zoom}){
+  return <div className="zoom" role="group" aria-label="Skala osi">
+    <button title="Oddal" disabled={scale===0} onClick={()=>zoom(scale-1)}><Minus size={16}/></button>
+    <label>{scales[scale]}
+      <select aria-label="Skala czasu" value={scale} onChange={e=>zoom(Number(e.target.value))}>
+        {scales.map((label,i)=><option value={i} key={label}>{label}</option>)}
+      </select>
+    </label>
+    <button title="Przybliż" disabled={scale===scales.length-1} onClick={()=>zoom(scale+1)}><Plus size={16}/></button>
   </div>
 }
 
@@ -95,7 +111,7 @@ function Player({clip,clips,saved,toggle,open,close}){
   const [feedback,message] = useState('')
   const idx = clips.indexOf(clip)
   const url = 'https://clips.twitch.tv/'+clip.slug
-  const src = 'https://clips.twitch.tv/embed?'+new URLSearchParams({clip:clip.slug,parent:location.hostname,autoplay:'true'})
+  const src = clipSrc(clip)
   useEffect(()=>{
     const el = dialog.current
     el.showModal()
@@ -136,8 +152,12 @@ function App({data}){
   const [playing,open] = useState(null)
   const [persistError,setPersistError] = useState(false)
 
-  const clips = savedPage ? data.filter(c=>saved.has(c.slug)):data
-  const results = filterClips(clips,filters)
+  const [scale,zoom]=useState(3)
+  const [year,onYear]=useState(data[0]?.year)
+  const [tour,setTour]=useState(false)
+  const focus=useRef(null)
+  const clips=useMemo(()=>savedPage?data.filter(c=>saved.has(c.slug)):data,[savedPage,saved,data])
+  const results=useMemo(()=>filterClips(clips,filters),[clips,filters])
   const current = data.find(c=>c.slug===playing)
   const years = [...new Set(clips.map(c=>c.year))]
   const games = [...new Set(clips.map(c=>c.game))].sort((a,b)=>a.localeCompare(b,'pl'))
@@ -150,20 +170,29 @@ function App({data}){
     setSaved(next)
   }
   function goTo(page){
+    focus.current=null
     setPage(page)
     setFilters(defaults)
     setReset(n=>n+1)
   }
+  if(tour) return <Nostalgia clips={results} exit={clip=>{
+    focus.current=clip.slug
+    onYear(clip.year)
+    zoom(3)
+    setTour(false)
+  }}/>
   return <>
-    <Header savedPage={savedPage} goTo={goTo} random={()=>open(results[Math.floor(Math.random()*results.length)].slug)} hasResults={results.length>0}/>
+    <Header startTour={()=>setTour(true)} savedPage={savedPage} goTo={goTo} random={()=>open(results[Math.floor(Math.random()*results.length)].slug)} hasResults={results.length>0}/>
     <main>
+      <Scenery year={year}/>
       <div className="container tools">
         <h1>{savedPage?'Zapisane':'Archiwum'} <span>{savedPage?'klipy':'klipów'}</span></h1>
         <span className="count" aria-live="polite">{clipCount(results.length)}</span>
-        <Toolbar filters={filters} update={patch=>setFilters({...filters,...patch})} years={years} games={games}/>
+        <Zoom scale={scale} zoom={zoom}/>
+        <Toolbar filters={filters} update={patch=>{focus.current=null;setFilters({...filters,...patch})}} years={years} games={games}/>
       </div>
       {persistError && <p role="alert">Zakładki pozostaną dostępne do odświeżenia strony.</p>}
-      {results.length>0 && <Timeline key={JSON.stringify([filters,reset])} clips={results} Card={Card} saved={saved} toggle={toggle} playing={playing} open={open}/>}
+      {results.length>0 && <Timeline key={JSON.stringify([filters,reset])} items={results} scale={scale} focus={focus} zoom={zoom} onYear={onYear} Card={Card} saved={saved} toggle={toggle} playing={playing} open={open}/>}
       {!results.length && <div className="empty">
         {clips.length ? <><Search/><h2>Brak pasujących klipów</h2><button className="secondary" onClick={()=>setFilters(defaults)}>Wyczyść filtry</button></>
           : <><Bookmark/><h2>Brak zapisanych klipów</h2><p>Kliknij zakładkę przy klipie, żeby zachować go w tej przeglądarce.</p>

@@ -1,5 +1,8 @@
-import React, {useLayoutEffect, useRef, useState} from 'react'
-import {ChevronFirst,ChevronLast,ChevronLeft,ChevronRight} from 'lucide-react'
+import React, {useLayoutEffect,useMemo, useRef, useState} from 'react'
+import {ChevronFirst,ChevronLast,ChevronLeft,ChevronRight,Layers,ZoomIn} from 'lucide-react'
+
+import {Traveller} from './Rejtan.jsx'
+import {periods,clipCount,scales} from './archive.js'
 
 const clamp = (x,min,max)=>Math.min(max,Math.max(min,x))
 const behavior = ()=>matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'
@@ -48,7 +51,29 @@ function Navigator({clips,index,jump,move,locked}){
   </footer>
 }
 
-export default function Timeline({clips,Card,playing,...props}){
+function PeriodCard({period,drill,scale}){
+  const count=period.items.length
+  return <article className="card period-card">
+    <button className="clip" onClick={drill} aria-label={'Przybliż '+period.label+', '+clipCount(count)}>
+      <span className="preview">
+        <img loading="lazy" src={import.meta.env.BASE_URL+'thumbs/'+period.cover.slug+'.webp'} alt="" onError={e=>{
+          if(e.currentTarget.src!==period.cover.thumbnail) e.currentTarget.src=period.cover.thumbnail
+        }}/>
+        <span className="play"><ZoomIn/></span>
+        <span className="views"><Layers size={14}/>{clipCount(count)}</span>
+      </span>
+      <span className="details">
+        <strong>{period.label}</strong>
+        <span className="metadata">Pokaż {scales[scale+1].toLowerCase()}</span>
+      </span>
+      <ZoomIn className="zoom-hint"/>
+    </button>
+  </article>
+}
+
+export default function Timeline({items,Card,playing,scale,focus,zoom,onYear,...props}){
+  const clips = useMemo(()=>periods(items,scale),[items,scale])
+  const active = useRef(0)
   const rail = useRef(null)
   const [locked,setLocked] = useState(false)
   const [index,setIndex] = useState(clips.length-1)
@@ -57,38 +82,40 @@ export default function Timeline({clips,Card,playing,...props}){
   const geometry = useRef({})
   const count = clips.length
 
+  function select(i){
+    const period=clips[i]
+    if(!period) return
+    active.current=i
+    setIndex(i)
+    onYear(period.year)
+    if(!period.items.some(c=>c.slug===focus.current)) focus.current=period.items.at(-1).slug
+  }
   function jump(i,instant=false){
     const el = rail.current
-    const {step,first} = geometry.current
-    const left = first + i*step - el.clientWidth/2
-    el.scrollTo({left: i===count-1 ? el.scrollWidth : i===0 ? 0 : left,behavior:instant?'instant':behavior()})
+    const max = el.scrollWidth-el.clientWidth
+    i=clamp(i,0,count-1)
+    if(!max || instant) select(i)
+    el.scrollTo({left:max*i/Math.max(1,count-1),behavior:instant?'instant':behavior()})
   }
   function move(direction){
-    rail.current.scrollBy({left:direction*geometry.current.step,behavior:behavior()})
+    jump(active.current+direction)
   }
   function track(){
-    const el = rail.current
-    const {step,first,width,max:oldMax} = geometry.current
-    const max = el.scrollWidth-el.clientWidth
-    if(width!==el.clientWidth || oldMax!==max) return
-    geometry.current.lastScroll=el.scrollLeft
-    const i = Math.round((el.scrollLeft+el.clientWidth/2-first)/step)
-    setIndex(el.scrollLeft>=max-1?count-1:el.scrollLeft<=1?0:clamp(i,0,count-1))
+    const el=rail.current
+    const max=el.scrollWidth-el.clientWidth
+    if(!max || geometry.current.max!==max) return
+    const i=clamp(Math.round((count-1)*el.scrollLeft/max),0,count-1)
+    if(active.current!==i) select(i)
   }
 
   useLayoutEffect(()=>{
     const el = rail.current
-    const row = el.firstElementChild
     function measure(){
-      const last = geometry.current
-      const old = last.width ? (last.lastScroll+last.width/2-last.first)/last.step : count-1
-      const first = row.firstElementChild
-      const step = first.getBoundingClientRect().width
-      geometry.current = {first:first.offsetLeft+step/2, step, width:el.clientWidth,max:el.scrollWidth-el.clientWidth}
-      setLocked(el.scrollWidth<=el.clientWidth)
-      if(last.max===undefined || last.lastScroll>=last.max-1 || old>=count-1) el.scrollLeft=el.scrollWidth
-      else el.scrollLeft=last.lastScroll>0?geometry.current.first+old*step-el.clientWidth/2:0
-      track()
+      const max = el.scrollWidth-el.clientWidth
+      geometry.current={max}
+      setLocked(count<=1)
+      const idx=clips.findIndex(p=>p.items.some(c=>c.slug===focus.current))
+      jump(idx<0 ? count-1:idx,true)
     }
     measure()
     const observer = new ResizeObserver(measure)
@@ -98,6 +125,7 @@ export default function Timeline({clips,Card,playing,...props}){
       e.preventDefault()
       const scale = e.deltaMode===1 ? 32 : e.deltaMode===2 ? el.clientWidth : 1
       // Wheel down goes back into the archive. Native horizontal gestures keep their direction.
+      if(geometry.current.max===0){move(Math.sign(Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:-e.deltaY));return}
       el.scrollLeft+=scale*(Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:-e.deltaY)
     }
     function key(e){
@@ -116,13 +144,13 @@ export default function Timeline({clips,Card,playing,...props}){
       window.removeEventListener('keydown',key)
       window.removeEventListener('wheel',wheel)
     }
-  },[count])
+  },[clips])
   useLayoutEffect(()=>{
     if(playing) {
-      const i = clips.findIndex(c=>c.slug===playing)
-      if (i>=0) jump(i,true)
+      const i = clips.findIndex(p=>p.items.some(c=>c.slug===playing))
+      if (i>=0) {focus.current=playing; jump(i,true)}
     }
-  },[playing])
+  },[playing,clips])
 
   function down(e){
     moved.current=false
@@ -143,6 +171,8 @@ export default function Timeline({clips,Card,playing,...props}){
     drag.current=null
     rail.current.classList.remove('dragging')
   }
+  const position=clamp(index,0,count-1)
+  const offset = count===1 ? -.46 : position>=count/2 ? -.5 : .5
   return <>
     <div className="rail" ref={rail} role="region" aria-label="Oś czasu klipów" tabIndex={0}
       onScroll={track} onPointerDown={down} onPointerMove={motion} onPointerUp={up} onPointerCancel={up}
@@ -150,11 +180,16 @@ export default function Timeline({clips,Card,playing,...props}){
       onClickCapture={e=>{if(moved.current && e.detail){e.preventDefault();e.stopPropagation()}}}
       onDragStart={e=>e.preventDefault()}>
       <div className="track">
-        {clips.map((clip,i)=><div className={'event '+((count-i)%2?'above':'below')} key={clip.slug}>
+        {clips.map((period,i)=><div className={'event '+((count-i)%2?'above':'below')+(position===i?' selected':'')} key={period.key}>
           <div className="pin"/>
-          <time dateTime={clip.date} title={clip.full}>{clip.short}</time>
-          <Card clip={clip} {...props}/>
+          <time dateTime={scale===3?period.cover.date:period.key} title={scale===3?period.cover.full:period.label}>{period.label}</time>
+          {scale===3 ? <Card clip={period.cover} {...props}/> :
+            <PeriodCard period={period} scale={scale} drill={()=>{
+              focus.current=period.items.at(-1).slug
+              zoom(scale+1)
+            }}/>}
         </div>)}
+        <Traveller key={scale} step={position} style={{'--shift':position-(count-1)/2+offset}}/>
       </div>
     </div>
     <Navigator clips={clips} index={Math.min(index,count-1)} jump={jump} move={move} locked={locked}/>

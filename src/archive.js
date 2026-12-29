@@ -25,3 +25,25 @@ export function filterClips(clips, {term,year,game}){
     && words.every(word=>c.search.includes(word)))
   return results.reverse()
 }
+
+export const scales = ['Lata','Miesiące','Dni','Klipy']
+
+// Each period keeps the real clips in chronological order, also for drill-down.
+export function periods(clips,scale){
+  const groups = []
+  for (const clip of clips){
+    const key = [clip.year,clip.day.slice(0,7),clip.day,clip.slug][scale]
+    let group = groups.at(-1)
+    if(group?.key!==key){
+      group={key,year:clip.year,label:[clip.year,clip.month,clip.short,clip.short][scale],cover:clip,items:[]}
+      groups.push(group)
+    }
+    group.items.push(clip)
+    if (clip.views>group.cover.views) group.cover=clip
+  }
+  return groups
+}
+
+export function clipSrc(clip){
+  return 'https://clips.twitch.tv/embed?'+new URLSearchParams({clip:clip.slug,parent:location.hostname,autoplay:'true'})
+}

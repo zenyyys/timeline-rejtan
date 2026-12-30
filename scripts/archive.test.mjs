@@ -8,6 +8,8 @@ import {scrollIndex} from '../src/rail.js'
 import {channelLive} from '../src/channel.js'
 import {filterClips,prepare,clipCount,viewCount} from '../src/archive.js'
 import {recap} from '../src/recap.js'
+import {answer,onTimeline,roasts,searchAI,tags} from '../src/intelligence.js'
+import index from '../src/ai-index.json' with {type:'json'}
 import {collectClips} from './helix.mjs'
 import data from '../public/clips.json' with {type:'json'}
 
@@ -27,6 +29,53 @@ test('oś śledzi klipy w obu kierunkach mimo zmian szerokości o piksel',()=>{
 })
 
 const clips = data.clips.map(prepare)
+test('E5 zapisuje wektory i tagi, a świeży klip bez indeksu nadal działa',()=>{
+  assert.equal(index.model,'multilingual-e5-small')
+  assert.ok(Object.keys(index.words).length>0)
+  for(const [categories,vec] of Object.values(index.clips)){
+    assert.ok(categories.length>0)
+    assert.equal(atob(vec).length,96)
+  }
+  const c=prepare({...data.clips[0],slug:'future-clip',title:'Archiwalny test',game:'Just Chatting'})
+  assert.deepEqual(tags(c),['Rozmowy'])
+  assert.deepEqual(searchAI([c],'archiwalny test'),[c])
+})
+test('Wyszukiwanie łączy opis, rok i tagi bez zmiany kolejności osi',()=>{
+  const pool=clips.filter(c=>c.year==='2026')
+  const found=searchAI(pool,'Znajdź klip, w którym Rejtan przestraszył się w horrorze')
+  assert.ok(found.length)
+  assert.ok(found.every(c=>tags(c).includes('Jumpscare')&&tags(c).includes('Horror')))
+  const rage=onTimeline(clips,{term:'Pokaż największe rage z 2021 roku',tag:'Rage'})
+  assert.ok(rage.length)
+  assert.ok(rage.every((c,i)=>c.year==='2021'&&(!i||rage[i-1].date<=c.date)))
+  assert.deepEqual(onTimeline(clips,{term:'',year:'2021',game:'Terraria'}),clips.filter(c=>c.year==='2021'&&c.game==='Terraria').reverse())
+  assert.ok(searchAI(clips,'śmierć').length<searchAI(clips,'śmiech').length)
+  assert.deepEqual(searchAI(clips,'lopxmnmczzz'),[])
+})
+test('Pytania o statystyki, autora oraz kolejne lata zachowują właściwy kontekst',()=>{
+  const start=answer(clips,'Ile klipów powstało w 2026?')
+  const follow=answer(clips,'A w 2021?',start.ctx)
+  for(const response of [start,follow]){
+    const subset=clips.filter(c=>c.year===response.ctx.year)
+    assert.ok(response.message.includes(clipCount(subset.length)))
+    assert.ok(response.items.every(c=>c.year===response.ctx.year))
+  }
+  assert.equal(follow.ctx.year,'2021')
+  const top=answer(clips,'Kto zrobił najwięcej klipów w 2021?')
+  assert.ok(top.message.includes(recap(clips,'2021').authors[0].name))
+  assert.equal(answer(clips,'Jaki jest najpopularniejszy klip?').items[0].views,Math.max(...clips.map(c=>c.views)))
+  assert.equal(answer(clips,'Ile klipów w 2002?').items.length,0)
+  assert.ok(answer(clips,'Pokaż podobne',start.ctx).items.every(c=>c.title!==start.ctx.seed.title))
+})
+test('Roast zawsze ma klip z właściwego roku i prowadzi do pamiątki',()=>{
+  for(const year of new Set(clips.map(c=>c.year))){
+    const r=recap(clips,year), cards=roasts(r)
+    assert.equal(r.scenes.at(-2)[0],'roast')
+    assert.equal(r.scenes.at(-1)[0],'final')
+    assert.ok(cards.length>0)
+    assert.ok(cards.every(x=>x.clip.year===year&&x.joke&&x.label))
+  }
+})
 test('Rejtan wykrywa start i zakończenie transmisji bez danych logowania',async()=>{
   const signal=new AbortController().signal
   for(const [stream,live] of [[null,false],[{type:'live',id:'123'},true],[null,false]]){
@@ -116,7 +165,7 @@ test('Wrapped zaokrągla sumę długości klipów dopiero na końcu',()=>{
 })
 test('Wrapped skraca pokaz dla jednego klipu i pomija puste lata',()=>{
   assert.equal(recap([],clips[0].year),null)
-  assert.deepEqual(recap([clips[0]],clips[0].year).scenes.map(([id])=>id),['cover','numbers','hits','final'])
+  assert.deepEqual(recap([clips[0]],clips[0].year).scenes.map(([id])=>id),['cover','numbers','hits','roast','final'])
   assert.deepEqual([1,12,54].map(viewCount),['1 wyświetlenie','12 wyświetleń','54 wyświetlenia'])
 })
 test('Wszystkie punkty od lewej do prawej mają rosnące daty',()=>{

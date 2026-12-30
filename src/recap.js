@@ -34,7 +34,7 @@ export function recap(clips,year){
     if(games.length>1)scenes.push(['games','Kategorie'])
     if(authors.length)scenes.push(['authors','Autorzy klipów'])
   }
-  scenes.push(['final','Pamiątka'])
+  scenes.push(['roast','AI Roast'],['final','Pamiątka'])
   // Sum integer milliseconds so the ranking order can't change rounding at half a second.
   const milliseconds=ranked.reduce((total,c)=>total+Math.round(c.seconds*1000),0)
   return {year,ranked,authors,games,byMonth,peak,scenes,colors:palette[year]||palette[2026],

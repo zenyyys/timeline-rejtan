@@ -1,7 +1,7 @@
 import React, {useEffect, useMemo, useRef, useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {
-  ArrowUpRight, Bookmark, CassetteTape, Sparkles, Minus, Plus,
+  ArrowUpRight, Bookmark, CassetteTape, Sparkles, Minus, Plus, Tags, Bot,
   CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight,
   Eye, Gamepad2, History, Link2, Play, Search, Shuffle, X
 } from 'lucide-react'
@@ -11,7 +11,9 @@ import './style.css'
 import './journey.css'
 import Nostalgia from './Nostalgia.jsx'
 import {Scenery} from './Scenery.jsx'
-import {number, clipCount, prepare, filterClips, scales, clipSrc} from './archive.js'
+import {number, clipCount, prepare, scales, clipSrc} from './archive.js'
+import {categories,onTimeline,tags} from './intelligence.js'
+import {Assistant} from './Assistant.jsx'
 
 import Timeline from './Timeline.jsx'
 
@@ -19,7 +21,7 @@ import {Profiles} from './Profiles.jsx'
 import Wrapped from './Wrapped.jsx'
 import {watchChannel} from './channel.js'
 const bookmarkKey = 'rejtan2137.saved'
-const defaults = {term:'', year:'', game:''}
+const defaults = {term:'', year:'', game:'',tag:''}
 function readBookmarks() {
   try {return new Set(JSON.parse(localStorage.getItem(bookmarkKey)) || [])}
   catch {return new Set()}
@@ -43,7 +45,7 @@ function Header({savedPage,goTo,random,hasResults,startTour,startWrapped}) {
 }
 
 function Select({icon:Icon,label,options,value,onChange,placeholder}) {
-  return <label className="select">
+  return <label className="select" title={value||placeholder}>
     <Icon/><span>{value || placeholder}</span><ChevronDown size={16}/>
     <select aria-label={label} value={value} onChange={e=>onChange(e.target.value)}>
       {placeholder && <option value="">{placeholder}</option>}
@@ -52,14 +54,16 @@ function Select({icon:Icon,label,options,value,onChange,placeholder}) {
   </label>
 }
 
-function Toolbar({filters,update,years,games}){
+function Toolbar({filters,update,years,games,topics,ask}){
   return <div className="toolbar">
+    <button className="ai-launch" title="Zapytaj Rejtan AI" aria-label="Rejtan AI" aria-haspopup="dialog" onClick={ask}><Bot size={19}/><span>Rejtan </span>AI</button>
     <div className="search"><Search/>
-      <input type="text" aria-label="Szukaj klipów" placeholder="Szukaj klipów..." value={filters.term} onChange={e=>update({term:e.target.value})}/>
+      <input type="text" aria-label="Szukaj klipów" placeholder="Opisz klip…" title="Wpisz np. przestraszył się w horrorze" maxLength={160} value={filters.term} onChange={e=>update({term:e.target.value})}/>
       {filters.term && <button aria-label="Wyczyść wyszukiwanie" onClick={()=>update({term:''})}><X size={17}/></button>}
     </div>
-    <Select icon={CalendarDays} label="Rok" options={years} placeholder="Wszystkie lata" value={filters.year} onChange={year=>update({year})}/>
-    <Select icon={Gamepad2} label="Kategoria" options={games} placeholder="Wszystkie kategorie" value={filters.game} onChange={game=>update({game})}/>
+    <Select icon={Tags} label="Tag AI" options={topics} placeholder="Tagi AI" value={filters.tag} onChange={tag=>update({tag})}/>
+    <Select icon={CalendarDays} label="Rok" options={years} placeholder="Rok" value={filters.year} onChange={year=>update({year})}/>
+    <Select icon={Gamepad2} label="Kategoria" options={games} placeholder="Gra" value={filters.game} onChange={game=>update({game})}/>
   </div>
 }
 
@@ -90,6 +94,7 @@ function Card({clip,open,saved,toggle,near}){
         <img loading={near?'eager':'lazy'} src={import.meta.env.BASE_URL+'thumbs/'+clip.slug+'.webp'} alt="" onError={e=>{
           if(e.currentTarget.src!==clip.thumbnail) e.currentTarget.src=clip.thumbnail
         }}/>
+        <span className="ai-tag" title={'Tagi AI · '+tags(clip).join(', ')}>{tags(clip)[0]}</span>
         <span className="play"><Play size={22} fill="white"/></span>
         <span className="views"><Eye size={14}/>{number(clip.views)}</span>
         <span className="duration">{clip.duration}</span>
@@ -160,7 +165,18 @@ function App({data}){
   useEffect(()=>watchChannel(setLive),[])
   const focus=useRef(null)
   const clips=useMemo(()=>savedPage?data.filter(c=>saved.has(c.slug)):data,[savedPage,saved,data])
-  const results=useMemo(()=>filterClips(clips,filters),[clips,filters])
+  const [chat,setChat]=useState(false)
+  const topics=useMemo(()=>categories(clips),[clips])
+  const results=useMemo(()=>onTimeline(clips,filters),[clips,filters])
+  function fromChat(patch,clip,watch=false){
+    setChat(false)
+    goTo(false)
+    zoom(3)
+    setFilters({...defaults,...patch})
+    focus.current=clip.slug
+    onYear(clip.year)
+    if(watch)open(clip.slug)
+  }
   const current = data.find(c=>c.slug===playing)
   const years = [...new Set(clips.map(c=>c.year))]
   const games = [...new Set(clips.map(c=>c.game))].sort((a,b)=>a.localeCompare(b,'pl'))
@@ -197,7 +213,7 @@ function App({data}){
         <h1>{savedPage?'Zapisane':'Archiwum'} <span>{savedPage?'klipy':'klipów'}</span></h1>
         <span className="count" aria-live="polite">{clipCount(results.length)}</span>
         <Zoom scale={scale} zoom={zoom}/>
-        <Toolbar filters={filters} update={patch=>{focus.current=null;setFilters({...filters,...patch})}} years={years} games={games}/>
+        <Toolbar filters={filters} update={patch=>{focus.current=null;setFilters({...filters,...patch})}} years={years} games={games} topics={topics} ask={()=>setChat(true)}/>
       </div>
       {persistError && <p role="alert">Zakładki pozostaną dostępne do odświeżenia strony.</p>}
       {results.length>0 && <Timeline key={JSON.stringify([filters,reset])} live={live} items={results} scale={scale} focus={focus} zoom={zoom} onYear={onYear} Card={Card} saved={saved} toggle={toggle} playing={playing} open={open}/>}
@@ -207,6 +223,7 @@ function App({data}){
             <button className="secondary" onClick={()=>goTo(false)}>Wróć do osi czasu</button></>}
       </div>}
     </main>
+    <Assistant data={data} visible={chat} close={()=>setChat(false)} show={fromChat} play={clip=>fromChat({},clip,true)}/>
     {current && <Player clip={current} clips={results} saved={saved} toggle={toggle} open={open} close={()=>open(null)}/>}
   </>
 }

@@ -8,6 +8,14 @@ Najnowsze klipy są po prawej. Kółko myszy w dół cofa oś w kierunku starszy
 
 Każdy punkt oznacza jeden klip. Odległość między punktami jest stała bez względu na odstęp czasowy. Godziny i daty są podawane w strefie Europe/Warsaw. Wyszukiwarka obsługuje m.in. tytuły, autorów i daty w formacie DD.MM.RRRR. Zakładki są przechowywane w przeglądarce.
 
+## Rejtan AI
+
+Wpisz w wyszukiwarce „przestraszył się w horrorze” lub wybierz filtr „Tagi AI”. Przycisk Rejtan AI otwiera asystenta archiwum. Możesz zapytać „Kto zrobił najwięcej klipów w 2021?”, potem „A w 2026?” albo poprosić o podobne nagrania. Pytania są przetwarzane w przeglądarce. Odpowiedzi dotyczą archiwum i powstają z obliczeń oraz gotowych zdań. Strona nie przesyła pytań do usługi AI.
+
+Skrypt `scripts/index-ai.py` uruchamia [multilingual E5 small](https://huggingface.co/Xenova/multilingual-e5-small) na CPU. Łączy podobieństwo tytułów z regułami dla slangu i kategorii gier. Do przeglądarki trafiają wyłącznie tagi i skompresowane wektory w indeksie. Wyszukiwanie łączy dokładne trafienia, odmiany słów i porównania wektorów. Model korzysta z ograniczonego słownika. Krótkie tytuły i brak transkrypcji mogą prowadzić do błędnych dopasowań. W AI Roast strona zestawia przygotowane puenty ze statystykami i klipami wybranymi na podstawie ich tematyki.
+
+Indeks `src/ai-index.json` jest w repozytorium. GitHub Actions sprawdza jego aktualność po synchronizacji. Przy zmianach w klipach lub skrypcie oblicza brakujące wektory. W razie błędu pobierania modelu pozostaje poprzedni indeks, nowe klipy są nadal dostępne przez zwykłe wyszukiwanie. Do ręcznego odświeżenia użyj Pythona 3.12 w środowisku wirtualnym, zainstaluj `python -m pip install numpy==2.2.6 tokenizers==0.21.4 onnxruntime==1.22.1` i wykonaj `python scripts/index-ai.py`. Pierwszy przebieg pobiera około 135 MB do katalogu domowego. Nie wymaga kluczy do AI.
+
 ## Rejtan Wrapped
 
 Przycisk z gwiazdkami otwiera podsumowanie roku widocznego na osi czasu. Rok można też wybrać na górze pokazu. Adres zawiera rok, np. `/#wrapped/2026`. Po uruchomieniu prezentacja przechodzi przez kolejne rozdziały. Możesz używać strzałek, przesuwać palcem lub wybierać rozdziały na pasku u góry. Wybranie miesiąca, kategorii lub miejsca w rankingu wstrzymuje pokaz. Ostatnia plansza pozwala zapisać lokalnie plakat PNG 1080 × 1920.

@@ -4,6 +4,8 @@ import '@fontsource/barlow-condensed/900-italic.css'
 import {clipCount,number,viewCount} from './archive.js'
 import {recap,months,timeSum} from './recap.js'
 import {Poster} from './Poster.jsx'
+import {roasts} from './intelligence.js'
+import {Flame,Shuffle} from 'lucide-react'
 import './wrapped.css'
 
 const reduced=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -150,8 +152,25 @@ function Authors({r,watch}){
   </section>
 }
 
-const chapters={cover:Cover,numbers:Numbers,hits:Hits,calendar:Calendar,games:Games,authors:Authors,final:Poster}
-const duration={numbers:9000,hits:13000,calendar:12500,games:12000,authors:11000}
+function Roast({r,watch}){
+  const cards=useMemo(()=>roasts(r),[r])
+  const [i,next]=useState(0)
+  const {clip,label,joke}=cards[i]
+  return <section className="wr-roast">
+    <div>
+      <p className="wr-kicker"><Flame/> Rejtan AI • {r.year}</p>
+      <h2>AI <em>Roast</em></h2>
+      <p className="roast-line" key={i} aria-live="polite">{joke}</p>
+      {cards.length>1&&<button className="wr-cta roast-next" onClick={()=>next((i+1)%cards.length)}><Shuffle size={17}/>Dawaj kolejny <span>{i+1} / {cards.length}</span></button>}
+    </div>
+    <div className="roast-evidence">
+      <Feature clip={clip} watch={watch}/>
+      <strong>{clip.title}</strong><small>{label}</small>
+    </div>
+  </section>
+}
+const chapters={cover:Cover,numbers:Numbers,hits:Hits,calendar:Calendar,games:Games,authors:Authors,roast:Roast,final:Poster}
+const duration={numbers:9000,hits:13000,calendar:12500,games:12000,authors:11000,roast:15000}
 
 function Progress({r,idx,paused,go}){
   const active=useRef(null)
@@ -250,7 +269,7 @@ export default function Wrapped({data,choice,selectYear,exit,Player,saved,toggle
         <button title={screenTitle} onClick={fullscreen}>{expanded?<Minimize/>:<Maximize/>}</button>
         <button title="Zamknij Wrapped" onClick={exit}><X/></button>
       </div>
-      <div className="wr-stage" onClickCapture={e=>{if(!first && e.target.closest('.wr-picks,.wr-tags,.wr-bars'))pause(true)}} onTouchStart={e=>{swipe.current=e.touches.length===1?e.touches[0]:null}}
+      <div className="wr-stage" onClickCapture={e=>{if(!first && e.target.closest('.wr-picks,.wr-tags,.wr-bars,.roast-next'))pause(true)}} onTouchStart={e=>{swipe.current=e.touches.length===1?e.touches[0]:null}}
         onTouchEnd={e=>{
           if(!swipe.current)return
           const dx=e.changedTouches[0].clientX-swipe.current.clientX

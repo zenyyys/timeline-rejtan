@@ -2,6 +2,7 @@ import React,{useEffect,useRef,useState} from 'react'
 import {Download,RotateCcw} from 'lucide-react'
 import {number} from './archive.js'
 import {timeSum} from './recap.js'
+import {durationLabel,shortDay} from './activity.js'
 
 async function paint(canvas,r){
   const c=canvas.getContext('2d')
@@ -40,7 +41,7 @@ async function paint(canvas,r){
     c.fillRect(x-28,y-28,56,56)
   }
   label('REJTAN2137    /    TWITCH',55,90,35)
-  label(r.year,875,95,67,hot,160,true)
+  label(r.year,r.all?740:875,95,67,hot,r.all?290:160,true)
   label('WRAPPED',38,375,365,base,985,true)
   label('WRAPPED',38,359,365,hot,985,true)
   star(113,571);star(947,845);star(152,986)
@@ -49,16 +50,19 @@ async function paint(canvas,r){
   c.fillRect(0,1164,1080,756)
   c.fillStyle=hot
   c.fillRect(0,1164,1080,12)
-  const data=[['KLIPY',number(r.ranked.length)],['WYŚWIETLENIA',number(r.views)],['DŁUGOŚĆ KLIPÓW',timeSum(r.seconds)],['DNI Z KLIPAMI',r.days]]
+  const data=[['KLIPY',number(r.ranked.length)],['WYŚWIETLENIA',number(r.views)],
+    ...(r.live.list.length?[['CZAS LIVE ≈',durationLabel(r.live.seconds)],['TRANSMISJE',r.live.list.length]]:
+      [['DŁUGOŚĆ KLIPÓW',timeSum(r.seconds)],['DNI Z KLIPAMI',r.days]])]
   data.forEach(([title,value],i)=>{
     const x=58+(i%2)*506,y=1264+Math.floor(i/2)*185
     label(title,x,y,29,'#c9bbdc')
     label(value,x,y+108,122,hot,442,true)
   })
-  label('KLIP ROKU',58,1650,29,'#c9bbdc')
-  label(r.ranked[0].title,55,1740,86,'white',960,true)
-  label(r.ranked[0].short+'    /    '+r.ranked[0].game,58,1800,31)
-  label('PODSUMOWANIE ARCHIWUM KLIPÓW',58,1880,24,'#c9bbdc')
+  const clip=r.ranked[0],stream=r.live.longest
+  label(clip?(r.all?'HIT ARCHIWUM':'KLIP ROKU'):'NAJDŁUŻSZA TRANSMISJA',58,1650,29,'#c9bbdc')
+  label(clip?clip.title:stream.title,55,1740,86,'white',960,true)
+  label(clip?clip.short+'    /    '+clip.game:shortDay(stream.day)+'    /    '+durationLabel(stream.span),58,1800,31)
+  label('TWITCH + TWITCHTRACKER   /   DANE CZĘŚCIOWE   /   ODZNAKI '+r.badges.filter(b=>b.unlocked).length+' Z '+r.badges.length,58,1880,24,'#c9bbdc')
 }
 
 export function Poster({r,replay}){
@@ -81,8 +85,8 @@ export function Poster({r,replay}){
   return <section className="wr-final">
     <canvas width="1080" height="1920" ref={ref} aria-label={'Plakat Rejtan Wrapped '+r.year}/>
     <div><p className="wr-kicker">REJTAN WRAPPED • {r.year}</p>
-      <h2>Rok w jednej <em>klatce.</em></h2>
-      <p className="wr-copy">Zabierz ze sobą plakat z wynikami i klipem roku.</p>
+      <h2>{r.all?'Cała historia':'Rok'} w jednej <em>klatce.</em></h2>
+      <p className="wr-copy">Zabierz ze sobą plakat z wynikami i odznakami.</p>
       <div className="wr-choices">
         {href?<a className="wr-cta" href={href} download={'Rejtan-Wrapped-'+r.year+'.png'}><Download/>Pobierz PNG</a>
           :<button className="wr-cta" disabled>{href===null?'Błąd plakatu':'Tworzę plakat…'}</button>}

@@ -14,6 +14,7 @@ import {Scenery} from './Scenery.jsx'
 import {number, clipCount, prepare, scales, clipSrc} from './archive.js'
 import {categories,onTimeline,tags} from './intelligence.js'
 import {Assistant} from './Assistant.jsx'
+import {recapYears} from './activity.js'
 
 import Timeline from './Timeline.jsx'
 
@@ -159,7 +160,7 @@ function App({data}){
 
   const [scale,zoom]=useState(3)
   const [year,onYear]=useState(data[0]?.year)
-  const [wrapped,showWrapped]=useState(()=>data.find(c=>location.hash==='#wrapped/'+c.year)?.year)
+  const [wrapped,showWrapped]=useState(()=>['all',...recapYears(data)].find(y=>location.hash==='#wrapped/'+y))
   const [tour,setTour]=useState(false)
   const [live,setLive]=useState(null)
   useEffect(()=>watchChannel(setLive),[])

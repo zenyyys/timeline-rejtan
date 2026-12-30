@@ -7,6 +7,8 @@ import {Poster} from './Poster.jsx'
 import {roasts} from './intelligence.js'
 import {Flame,Shuffle} from 'lucide-react'
 import './wrapped.css'
+import {recapYears} from './activity.js'
+import {Activity,Badges,Broadcasts} from './Highlights.jsx'
 
 const reduced=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches
 const img=c=>import.meta.env.BASE_URL+'thumbs/'+c.slug+'.webp'
@@ -29,12 +31,14 @@ function Count({value}){
   return number(v)
 }
 
-function Cover({r,start}){
+function Cover({r,start,allTime}){
   return <section className="wr-hero">
     <div className="wr-title">
-      <p className="wr-kicker"><Sparkles/> Podsumowanie roku</p>
+      <p className="wr-kicker"><Sparkles/> {r.all?r.live.years[0]+' – '+r.live.years.at(-1):'Podsumowanie roku'}</p>
       <h2>Rejtan<em>Wrapped</em></h2>
+      {(!r.live.list.length||!r.ranked.length)&&<p className="wr-coverage">{!r.live.list.length?'Zachowały się klipy, brakuje pomiarów czasu transmisji.':'Zachowały się dane transmisji. Brak klipów z tego roku.'}</p>}
       <button className="wr-cta" onClick={start}><Play fill="currentColor"/>Odtwórz {r.year}</button>
+      {!r.all&&<button className="wr-all-link" onClick={allTime}><Sparkles size={16}/> Wrapped All Time</button>}
     </div>
     <div className="wr-art">
       <div className="wr-sun"/>
@@ -47,10 +51,10 @@ function Cover({r,start}){
 function Numbers({r}){
   return <section className="wr-stats">
     <div>
-      <p className="wr-kicker"><Eye/>Wyświetlenia klipów z {r.year} roku</p>
+      <p className="wr-kicker"><Eye/>{r.all?'Wyświetlenia wszystkich klipów':'Wyświetlenia klipów z '+r.year+' roku'}</p>
       <h2><Count value={r.views}/></h2>
       <p className="wr-copy">{r.ranked.length===1?'Z tego roku zachował się w archiwum jeden klip.':
-        r.views?'Klip roku odpowiada za '+Math.round(r.ranked[0].views*100/r.views)+'% tych wyświetleń.':'Brak wyświetleń w archiwum.'}</p>
+        r.views?'Najpopularniejszy klip odpowiada za '+Math.round(r.ranked[0].views*100/r.views)+'% tych wyświetleń.':'Brak wyświetleń w archiwum.'}</p>
     </div>
     <div className="wr-ledger">
       {[[Clapperboard,'Klipy',r.ranked.length],[CalendarDays,'Dni z klipami',r.days],[Timer,'Łączna długość',timeSum(r.seconds)],[Users,'Autorzy klipów',r.authors.length]].map(([Icon,name,value],i)=>
@@ -73,7 +77,7 @@ function Hits({r,watch}){
   const clip=r.ranked[pos]
   return <section className="wr-hits">
     <div>
-      <p className="wr-kicker"><Crown/>{pos===0?'Klip roku':'Miejsce '+(pos+1)} • {r.year}</p>
+      <p className="wr-kicker"><Crown/>{pos===0?(r.all?'Hit archiwum':'Klip roku'):'Miejsce '+(pos+1)} • {r.year}</p>
       <h2 className={clip.title.length>24?'wr-long':''}>{clip.title}</h2>
       <p className="wr-copy">{clip.short}{clip.author?'  ·  '+clip.author:''}</p>
       <strong><Eye/> {viewCount(clip.views)}</strong>
@@ -87,17 +91,18 @@ function Hits({r,watch}){
 }
 
 function Calendar({r,watch}){
-  const [m,select]=useState(r.peak)
+  const best=r.periods.reduce((a,b)=>a.items.length>=b.items.length?a:b)
+  const [m,select]=useState(best)
   const clip=m.items[0]
   return <section className="wr-calendar">
     <div>
-      <p className="wr-kicker"><CalendarDays/>Kalendarz klipów</p>
+      <p className="wr-kicker"><CalendarDays/>{r.all?'Klipy przez lata':'Kalendarz klipów'}</p>
       <h2>{m.name}<em>{clipCount(m.items.length)}</em></h2>
-      <div className="wr-bars">{r.byMonth.map((month,i)=>
+      <div className="wr-bars">{r.periods.map((month,i)=>
         <button key={month.name} aria-pressed={month===m} disabled={!month.items.length}
           title={month.name+' · '+clipCount(month.items.length)} onClick={()=>select(month)}>
-          <div style={{'--height':month.items.length/r.peak.items.length*100+'%','--i':i}}><b>{month.items.length||''}</b></div>
-          <span>{months[i]}</span>
+          <div style={{'--height':month.items.length/best.items.length*100+'%','--i':i}}><b>{month.items.length||''}</b></div>
+          <span>{r.all?'’'+month.name.slice(-2):months[i]}</span>
         </button>)}</div>
     </div>
     <aside><p className="wr-kicker">Najwięcej wyświetleń</p>
@@ -155,7 +160,7 @@ function Authors({r,watch}){
 function Roast({r,watch}){
   const cards=useMemo(()=>roasts(r),[r])
   const [i,next]=useState(0)
-  const {clip,label,joke}=cards[i]
+  const {clip,label,joke,stat}=cards[i]
   return <section className="wr-roast">
     <div>
       <p className="wr-kicker"><Flame/> Rejtan AI • {r.year}</p>
@@ -164,13 +169,13 @@ function Roast({r,watch}){
       {cards.length>1&&<button className="wr-cta roast-next" onClick={()=>next((i+1)%cards.length)}><Shuffle size={17}/>Dawaj kolejny <span>{i+1} / {cards.length}</span></button>}
     </div>
     <div className="roast-evidence">
-      <Feature clip={clip} watch={watch}/>
-      <strong>{clip.title}</strong><small>{label}</small>
+      {clip?<Feature clip={clip} watch={watch}/>:<div className="roast-stat"><Flame/>{stat}</div>}
+      <strong>{clip?.title||'Z archiwum transmisji'}</strong><small>{label}</small>
     </div>
   </section>
 }
-const chapters={cover:Cover,numbers:Numbers,hits:Hits,calendar:Calendar,games:Games,authors:Authors,roast:Roast,final:Poster}
-const duration={numbers:9000,hits:13000,calendar:12500,games:12000,authors:11000,roast:15000}
+const chapters={cover:Cover,broadcasts:Broadcasts,activity:Activity,badges:Badges,numbers:Numbers,hits:Hits,calendar:Calendar,games:Games,authors:Authors,roast:Roast,final:Poster}
+const duration={broadcasts:16500,activity:18000,badges:14000,numbers:9000,hits:13000,calendar:12500,games:12000,authors:11000,roast:15000}
 
 function Progress({r,idx,paused,go}){
   const active=useRef(null)
@@ -202,7 +207,7 @@ export default function Wrapped({data,choice,selectYear,exit,Player,saved,toggle
   const screenTitle=mode==='window'?'Przywróć widok':expanded?'Opuść pełny ekran':'Pełny ekran'
   const frame=useRef(null)
   const swipe=useRef(null)
-  const years=[...new Set(data.map(c=>c.year))]
+  const years=useMemo(()=>recapYears(data),[data])
   const r=useMemo(()=>recap(data,choice),[data,choice])
   const [id,label]=r.scenes[idx]
   const first=idx===0,last=idx===r.scenes.length-1
@@ -254,7 +259,7 @@ export default function Wrapped({data,choice,selectYear,exit,Player,saved,toggle
     return ()=>window.removeEventListener('keydown',key)
   })
   const [ink,glow,hot]=r.colors
-  return <div className={'wrapped wr-'+id+'-view'+(expanded?' wr-expanded':'')} style={{'--ink':ink,'--glow':glow,'--hot':hot}} ref={frame}>
+  return <div className={'wrapped wr-'+id+'-view'+(r.all?' wr-all':'')+(expanded?' wr-expanded':'')} style={{'--ink':ink,'--glow':glow,'--hot':hot}} ref={frame}>
     <div className="wr-background" aria-hidden="true">
       <div className="wr-grid"/>
       {Array.from({length:28},(_,i)=><i key={i} style={{left:(i*17.27%100)+'%',top:(i*47.47%100)+'%',animationDelay:(-i*.39)+'s',width:8+i%6*4}}/>)}
@@ -263,13 +268,15 @@ export default function Wrapped({data,choice,selectYear,exit,Player,saved,toggle
       <Progress r={r} idx={idx} paused={paused} go={go}/>
       <div className="wr-header">
         <img src={import.meta.env.BASE_URL+'thumbs/avatar.webp'} alt=""/><strong>Rejtan<span>2137</span></strong>
-        <label>{choice}<ChevronDown size={16}/><select aria-label="Rok Wrapped" value={choice}
+        <label>{r.year}<ChevronDown size={16}/><select aria-label="Rok Wrapped" value={choice}
           onChange={e=>{selectYear(e.target.value);setIdx(0);pause(true)}}>
-          {years.map(y=><option key={y}>{y}</option>)}</select></label>
+          <option value="all">All Time</option>{years.map(y=><option key={y}>{y}</option>)}</select></label>
         <button title={screenTitle} onClick={fullscreen}>{expanded?<Minimize/>:<Maximize/>}</button>
         <button title="Zamknij Wrapped" onClick={exit}><X/></button>
       </div>
-      <div className="wr-stage" onClickCapture={e=>{if(!first && e.target.closest('.wr-picks,.wr-tags,.wr-bars,.roast-next'))pause(true)}} onTouchStart={e=>{swipe.current=e.touches.length===1?e.touches[0]:null}}
+      <div className="wr-stage" onClickCapture={e=>{if(!first && e.target.closest('.wr-picks,.wr-tags,.wr-bars,.roast-next,.wr-activity,.wr-badges,.wr-broadcasts'))pause(true)}}
+        onChangeCapture={()=>pause(true)} onWheel={e=>{if(e.target.closest('.live-list'))pause(true)}}
+        onTouchStart={e=>{swipe.current=e.touches.length===1?e.touches[0]:null}}
         onTouchEnd={e=>{
           if(!swipe.current)return
           const dx=e.changedTouches[0].clientX-swipe.current.clientX
@@ -277,11 +284,11 @@ export default function Wrapped({data,choice,selectYear,exit,Player,saved,toggle
           if(Math.abs(dx)>55 && Math.abs(dx)>2*Math.abs(dy))go(idx+(dx<0?1:-1))
           swipe.current=null
         }}>
-        <Component key={id+choice} r={r} start={()=>go(1,true)} replay={()=>go(0)} watch={c=>open(c.slug)}/>
+        <Component key={id+choice} r={r} Count={Count} allTime={()=>selectYear('all')} start={()=>go(1,true)} replay={()=>go(0)} watch={c=>open(c.slug)}/>
       </div>
       <div className="wr-footer">
         <div className="wr-page"><b>{two(idx+1)} / {two(r.scenes.length)}</b><span>{label}</span></div>
-        <small>Na podstawie archiwum klipów Twitcha</small>
+        <small>Archiwum Twitcha i TwitchTracker · dane częściowe</small>
         <div className="wr-controls">
           <button title="Poprzedni rozdział" disabled={first} onClick={()=>go(idx-1)}><ChevronLeft/></button>
           <button title={last?'Powtórz':paused?'Odtwórz pokaz':'Wstrzymaj pokaz'} onClick={togglePlay}>

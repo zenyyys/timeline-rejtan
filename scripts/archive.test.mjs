@@ -8,6 +8,9 @@ import {scrollIndex} from '../src/rail.js'
 import {channelLive} from '../src/channel.js'
 import {filterClips,prepare,clipCount,viewCount} from '../src/archive.js'
 import {recap} from '../src/recap.js'
+import {activity,splitStream,recapYears,achievements} from '../src/activity.js'
+import broadcasts from '../src/streams.json' with {type:'json'}
+import {duration,historyRows,mergeRows,videoRows} from './broadcasts.mjs'
 import {answer,onTimeline,roasts,searchAI,tags} from '../src/intelligence.js'
 import index from '../src/ai-index.json' with {type:'json'}
 import {collectClips} from './helix.mjs'
@@ -29,6 +32,67 @@ test('oś śledzi klipy w obu kierunkach mimo zmian szerokości o piksel',()=>{
 })
 
 const clips = data.clips.map(prepare)
+test('TwitchTracker i VOD oznaczają ten sam stream tylko raz, ponowny import jest stabilny',()=>{
+  const row=historyRows('<table id="streams"><thead>Avg Viewers Duration</thead><tbody><tr><td title="Past Stream">2026-01-03 14:36</td><td>210</td><td>5</td><td>9</td><td>1</td><td>1</td><td>Gra &amp; czat</td></tr></tbody></table>rejtan2137:155748632')
+  assert.equal(row[0].title,'Gra & czat')
+  assert.equal(row[0].seconds,12600)
+  const vod={start:'2026-01-03T14:36:29.000Z',seconds:duration('4h14m12s'),stream:'17',vod:'21',title:'Gra'}
+  const data=mergeRows(row,row,[vod],Date.UTC(2026,1,1))
+  assert.equal(data.length,1)
+  assert.equal(data[0].seconds,15252)
+  assert.equal(data[0].peak,9)
+  assert.deepEqual(mergeRows(data,row,[vod],Date.UTC(2026,1,1)),data)
+  assert.deepEqual(mergeRows(data,[],[],Date.UTC(2026,1,1)),data)
+  assert.throws(()=>historyRows('<html>Brak danych</html>'))
+})
+test('Import pomija trwające transmisje, obce kanały i skróty wideo',async()=>{
+  const single={user_id:'155748632',type:'archive',id:'17',stream_id:'987',created_at:'2025-01-01T22:00Z',duration:'37m',title:'Test'}
+  const rows=await videoRows(async(route,params)=>{
+    if(route==='streams')return {data:[{id:'live'}]}
+    if(params.after)return {data:[single],pagination:{}}
+    return {data:[{...single,stream_id:'live'},{...single,type:'highlight'},{...single,user_id:'4'}],pagination:{cursor:'next'}}
+  })
+  assert.equal(rows.length,1)
+  assert.equal(rows[0].seconds,2220)
+})
+test('Kalendarz rozdziela północ, zmianę roku i obie zmiany czasu w Polsce',()=>{
+  const parts=splitStream({start:'2025-12-31T22:30:00Z',seconds:7200})
+  assert.deepEqual(parts.map(d=>[d.key,d.seconds,d.night]),[['2025-12-31',1800,0],['2026-01-01',5400,5400]])
+  assert.equal(activity([],'2025',parts).seconds,1800)
+  assert.equal(activity([],'all',parts).streak,2)
+  for(const [start,h] of [['2026-03-28T23:00:00Z',5],['2026-10-24T22:00:00Z',7]]){
+    const [day]=splitStream({start,seconds:28800})
+    assert.equal(day.night,h*3600)
+  }
+})
+test('All Time zachowuje wszystkie lata, transmisje, odznaki i klipy bez podwójnego liczenia godzin',()=>{
+  const r=recap(clips,'all')
+  assert.equal(r.ranked.length,clips.length)
+  assert.equal(r.live.list.length,broadcasts.length)
+  assert.equal(r.live.seconds,broadcasts.reduce((n,x)=>n+x.seconds,0))
+  assert.equal(r.live.seconds,recapYears(clips).reduce((n,y)=>n+recap(clips,y).live.seconds,0))
+  assert.equal(new Set(broadcasts.map(x=>x.start)).size,broadcasts.length)
+  assert.ok(r.badges.every(b=>b.progress<=1&&b.progress>=0))
+  assert.equal(r.badges.length,8)
+  for(const year of ['2020','2024']){
+    const partial=recap([],year)
+    assert.ok(partial.live.list.length)
+    assert.deepEqual(partial.scenes.map(s=>s[0]),['cover','broadcasts','activity','badges','roast','final'])
+    assert.ok(roasts(partial).every(x=>x.stat&&x.joke))
+  }
+  const old=recap(clips,'2018',[])
+  assert.ok(old.live.dates.length)
+  assert.equal(old.live.longest,null)
+  assert.equal(old.badges.find(x=>x.id==='marathon').value,null)
+  assert.equal(old.live.average,null)
+})
+test('Odznaki sprawdzają godzinę lokalną, ciągłość dni i długość sesji',()=>{
+  const list=Array.from({length:7},(_,i)=>({start:'2025-01-0'+(i+1)+'T20:37:00Z',seconds:i?1800:43200}))
+  const a=activity([],'all',list.flatMap(splitStream))
+  const badges=achievements([],a)
+  for(const id of ['marathon','clock','streak'])assert.equal(badges.find(x=>x.id===id).unlocked,true)
+  assert.equal(badges.find(x=>x.id==='moon').unlocked,false)
+})
 test('E5 zapisuje wektory i tagi, a świeży klip bez indeksu nadal działa',()=>{
   assert.equal(index.model,'multilingual-e5-small')
   assert.ok(Object.keys(index.words).length>0)
@@ -73,7 +137,7 @@ test('Roast zawsze ma klip z właściwego roku i prowadzi do pamiątki',()=>{
     assert.equal(r.scenes.at(-2)[0],'roast')
     assert.equal(r.scenes.at(-1)[0],'final')
     assert.ok(cards.length>0)
-    assert.ok(cards.every(x=>x.clip.year===year&&x.joke&&x.label))
+    assert.ok(cards.every(x=>(x.clip?x.clip.year===year:!!x.stat)&&x.joke&&x.label))
   }
 })
 test('Rejtan wykrywa start i zakończenie transmisji bez danych logowania',async()=>{
@@ -164,8 +228,8 @@ test('Wrapped zaokrągla sumę długości klipów dopiero na końcu',()=>{
   assert.equal(recap(items,items[0].year).seconds,51)
 })
 test('Wrapped skraca pokaz dla jednego klipu i pomija puste lata',()=>{
-  assert.equal(recap([],clips[0].year),null)
-  assert.deepEqual(recap([clips[0]],clips[0].year).scenes.map(([id])=>id),['cover','numbers','hits','roast','final'])
+  assert.equal(recap([],clips[0].year,[]),null)
+  assert.deepEqual(recap([clips[0]],clips[0].year,[]).scenes.map(([id])=>id),['cover','activity','numbers','hits','badges','roast','final'])
   assert.deepEqual([1,12,54].map(viewCount),['1 wyświetlenie','12 wyświetleń','54 wyświetlenia'])
 })
 test('Wszystkie punkty od lewej do prawej mają rosnące daty',()=>{

@@ -1,5 +1,6 @@
 import index from './ai-index.json' with {type:'json'}
 import {clipCount,number,viewCount} from './archive.js'
+import {durationLabel,shortDay} from './activity.js'
 
 const clean=s=>s.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replaceAll('ł','l')
 const intents=[
@@ -149,7 +150,7 @@ const themes=[
   ['Rozmowy','rozmowa opowiada','W menu gry wybrał dialogi. Potem odkrył, że do tego nie trzeba nawet uruchamiać gry.'],
   ['Rozgrywka','gra gracz','Plan był prosty. Wejść, wygrać, wyjść. Na razie mamy świetnie udokumentowane wejście.']
 ]
-export function roasts(r){
+function clipRoasts(r){
   const cards=[]
   const special=r.ranked[0]
   const highlight=lines.find(([key])=>clean(special.title).includes(clean(key)))
@@ -175,6 +176,28 @@ export function roasts(r){
   if(cards.length<3)cards.push({clip:r.peak.items[0],label:r.peak.name+' · '+clipCount(r.peak.items.length),
     joke:'W jednym miesiącu powstało '+Math.round(r.peak.items.length*100/r.ranked.length)+'% klipów z całego roku. Widać, kiedy ktoś przypomniał sobie skrót do klipowania.'})
   return cards
+}
+export function roasts(r){
+  const a=r.live
+  const clips=r.ranked.length?clipRoasts(r):[]
+  if(!a.list.length)return clips
+  const facts=[]
+  function add(stat,label,joke){facts.push({stat,label,joke})}
+  const hours=Math.floor(a.seconds/3600)
+  const longest=a.longest
+  if(hours>=40)add(number(hours)+' H',r.year+' · czas na żywo',
+    'Gdyby to był etat po 40 godzin tygodniowo, licznik pokazałby już '+Math.floor(hours/40)+' tyg. pracy. Jacek, zapytaj czat, czy w tej firmie dają urlop.')
+  if(longest.span>=8*3600)add(durationLabel(longest.span),shortDay(longest.day)+' · najdłuższy stream',
+    'O '+longest.at+' Jacek odpalił stream. Po ośmiu godzinach większość z nas zamknęłaby laptopa. Jacek dopiero rozgrzewał fotel.')
+  if(a.streak>=5)add(a.streak+' dni','Najdłuższa seria',
+    'Tyle dni z rzędu na żywo. Nawet przycisk „Rozpocznij transmisję” zaczął chodzić do pracy z przyzwyczajenia.')
+  if(a.night>=3600)add(durationLabel(a.night),'Między 00:00 a 06:00',
+    'Tyle czasu na nocnej zmianie. Gdyby za każdą godzinę wpadał dodatek, czat już dawno miałby trzynastkę.')
+  if(facts.length<2)add(a.usual,'Najczęstsza godzina startu',
+    'O tej porze najłatwiej było trafić na start. Kalendarz Jacka ma dwa tryby. „Zaraz odpalam” i „o, już jutro”.')
+  if(facts.length<2)add(durationLabel(a.seconds),'Zapisane transmisje · '+a.list.length,
+    'Tyle udało się odnaleźć w archiwum. Resztę sezonu najwyraźniej trzeba odblokować, pytając najstarszych widzów na czacie.')
+  return [facts[0],...clips.slice(0,1),...facts.slice(1),...clips.slice(1)]
 }
 export function answer(data,question,last={}){
   const q=clean(question).replace(/[^\w\s:]+/g,' ').replace(/\s+/g,' ').trim()

@@ -18,6 +18,12 @@ Indeks `src/ai-index.json` jest w repozytorium. GitHub Actions sprawdza jego akt
 
 ## Rejtan Wrapped
 
+Z listy lat wybierz rocznik lub [Wrapped All Time](https://zenyyys.github.io/timeline-rejtan/#wrapped/all). Każdy zachowany rocznik może zawierać klipy, pomiary transmisji albo oba rodzaje danych. W 2018 r. zachowały się dwa klipy, a najstarszy znaleziony pomiar transmisji pochodzi z 27 listopada 2019. Brak pomiaru nie oznacza, że kanał tego dnia nie nadawał.
+
+Przy codziennym imporcie `scripts/broadcasts.mjs` pobiera publiczną [historię TwitchTracker](https://twitchtracker.com/rejtan2137/streams) i [archiwalne nagrania z Twitch Helix](https://dev.twitch.tv/docs/api/reference/videos). Zapisuje tylko metadane. Godziny w TwitchTracker są szacunkowe i mogą pomijać część transmisji. Dla tej samej sesji pierwszeństwo ma długość nagrania Twitcha. Statystyki widowni pochodzą z próbek TwitchTrackera, średnia jest ważona czasem sesji z pomiarem. Skrypt zachowuje starsze dane w razie wygaśnięcia nagrania albo niedostępności jednego ze źródeł.
+
+Kalendarz dzieli transmisje o północy czasu warszawskiego. Kropka oznacza klipy utworzone tego dnia, bez gwarancji powiązania z konkretną sesją. Intensywność koloru oznacza kolejno poniżej 2 godz., 2–4 godz., 4–8 godz. lub co najmniej 8 godz. Czas nocny to przedział 00:00–06:00. Wybór dnia, odznaki albo zakładki wstrzymuje pokaz. Odznaki i żarty w AI Roast wykorzystują zapisane pomiary, a plakat pokazuje czas, liczbę transmisji i zdobyte odznaki.
+
 Przycisk z gwiazdkami otwiera podsumowanie roku widocznego na osi czasu. Rok można też wybrać na górze pokazu. Adres zawiera rok, np. `/#wrapped/2026`. Po uruchomieniu prezentacja przechodzi przez kolejne rozdziały. Możesz używać strzałek, przesuwać palcem lub wybierać rozdziały na pasku u góry. Wybranie miesiąca, kategorii lub miejsca w rankingu wstrzymuje pokaz. Ostatnia plansza pozwala zapisać lokalnie plakat PNG 1080 × 1920.
 
 Podsumowanie uwzględnia wszystkie klipy z archiwum dodane w danym roku, niezależnie od filtrów osi. Liczby wyświetleń dotyczą całego okresu od publikacji do ostatniego odczytu danego klipu. Archiwum zachowuje także wcześniej zapisane pozycje, które mogą nie być już odtwarzalne. Ranking autorów i kategorii opiera się na liczbie klipów, a przy remisie na sumie ich wyświetleń. Menu „Profile” zawiera zewnętrzne odnośniki do Twitcha, YouTube, TikToka i Instagrama.
@@ -30,7 +36,7 @@ Podsumowanie uwzględnia wszystkie klipy z archiwum dodane w danym roku, niezale
 
 Workflow korzysta z sekretów repozytorium `TWITCH_CLIENT_ID` i `TWITCH_CLIENT_SECRET` tylko podczas importu. W razie zmiany kluczy zaktualizuj je w **Settings → Secrets and variables → Actions**. Źródłem publikacji w **Settings → Pages** jest **GitHub Actions**.
 
-Po synchronizacji workflow uruchamia testy i buduje stronę. Zapisuje zmiany w `public/clips.json` i `public/thumbs` na gałęzi `main`, a na Pages wysyła wyłącznie zawartość `dist`. W przypadku błędu pozostaje ostatnia działająca wersja strony.
+Po synchronizacji workflow uruchamia testy i buduje stronę. Zapisuje zmiany w `public/clips.json`, `public/thumbs`, `src/streams.json` i `src/ai-index.json` na gałęzi `main`, a na Pages wysyła wyłącznie zawartość `dist`. W przypadku błędu pozostaje ostatnia działająca wersja strony.
 
 Przy pierwszym uruchomieniu w każdym miesiącu UTC workflow sprawdza daty, unikalność klipów i nagłówki plików WebP. Przed połączeniem z Twitchem zapisuje [raport kontroli](.github/archive-check.json) na gałęzi `main`. Dzięki temu w repozytorium pojawia się aktywność również w trakcie przerw w streamowaniu. Jeżeli przez 60 dni nie uda się zapisać żadnych zmian, [GitHub może wyłączyć harmonogram](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/disable-and-enable-workflows). Wtedy można go wznowić przyciskiem **Enable workflow** w zakładce Actions.
 

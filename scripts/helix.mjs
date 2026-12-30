@@ -1,4 +1,5 @@
 import {setTimeout as wait} from 'node:timers/promises'
+import {syncBroadcasts} from './broadcasts.mjs'
 
 // Prefer single-page windows. Rankings can move between requests, so
 // re-read dense windows in smaller pieces, overlapping by one second.
@@ -53,6 +54,7 @@ export async function helix(login,broadcaster,previous=[]){
   }
   const user=(await get('users',{login})).data[0]
   if(user?.id!==broadcaster)throw Error('Niezgodny identyfikator kanału.')
+  await syncBroadcasts(get)
   const channel={login,displayName:user.display_name,profileImageURL:user.profile_image_url}
   const dated=await collectClips((started_at,ended_at,after)=>{
     if(!after)console.log('Okres',started_at.slice(0,10),ended_at.slice(0,10))

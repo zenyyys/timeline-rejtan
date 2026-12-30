@@ -38,6 +38,14 @@ Ten plik jest publiczny. Nie zapisuj w nim hasła bazy, klucza `service_role`, `
 4. Sprawdź w drugim oknie prywatnym, czy film startuje na aktualnej pozycji i reaguje na pauzę oraz przewijanie. Jeśli przeglądarka zablokuje autoodtwarzanie, kliknij **Dołącz do seansu**. Przycisk ze strzałkami wyrównuje czas. Dodatkowe opóźnienie filmu pomaga dopasować go do reakcji streamera.
 5. Twitch pokazuje cały obraz i dźwięk nadawany przez Rejtana. W OBS wybierz scenę z kamerą i mikrofonem, bez przechwytywania filmu ani jego dźwięku. Widz włącza podgląd i jego dźwięk osobno. Na wąskim telefonie kamerka otwiera się w osobnej karcie ze względu na [minimalne wymiary Twitcha](https://dev.twitch.tv/docs/embed/video-and-clips/). Do pisania na [czacie](https://dev.twitch.tv/docs/embed/chat/) potrzeba sesji Twitch. Jeśli przeglądarka blokuje logowanie w ramce, kliknij **Czat Twitch**.
 
+## Latające emotki
+
+Przycisk **7TV** nad ekranem otwiera wyszukiwarkę emotek kanału i globalnych. Kliknięcie wysyła reakcję do widzów tej samej sali przez Supabase Realtime Broadcast. Reakcje zużywają limit wiadomości Realtime. Nie wymagają zmian w SQL ani dodatkowych kluczy. Podgląd lokalnego MP4 i tryb bez połączenia z Realtime pokazują kliknięcia tylko u Ciebie.
+
+Cinema odczytuje też publiczny czat Rejtana przez anonimowe połączenie z Twitchem. Rozpoznaje emotki Twitcha, nazwy 7TV wpisane jako osobne słowa z zachowaniem wielkości liter oraz proste emoji. Wiadomości są analizowane lokalnie, bez zapisu i przesyłania do Supabase. Kliknięcia w Cinema nie wysyłają wiadomości na Twitcha. Gdy czat jest niedostępny, reakcje z przycisków działają niezależnie.
+
+Ikona oka wyłącza efekty oraz odczyt czatu na potrzeby animacji. Ustawienie zostaje w przeglądarce. Przy dużej aktywności wyświetla się tylko część reakcji. Na pełnym ekranie użyj przycisku Cinema nad filmem, żeby zachować nakładkę.
+
 ## Seans z CDA
 
 1. Wybierz **Kolejka → CDA**, podaj tytuł i wklej link do filmu w formacie `https://www.cda.pl/video/…` lub adres odtwarzacza `https://ebd.cda.pl/…`. Wklej sam adres bez kodu HTML.

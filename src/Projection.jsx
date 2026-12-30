@@ -5,7 +5,7 @@ import {cdaLink,cdaEmbed,cdaSessionKey,parseTime} from './cda.js'
 
 export default function Projection(props){
   const {room}=props.api
-  return cdaLink(room.film.src)?<CdaProjection api={props.api}/>:<Mp4Projection {...props}/>
+  return cdaLink(room.film.src)?<CdaProjection {...props}/>:<Mp4Projection {...props}/>
 }
 
 function CdaFrame({room,offset,lag}){
@@ -19,7 +19,7 @@ function CdaFrame({room,offset,lag}){
     allow="autoplay; fullscreen; picture-in-picture" allowFullScreen referrerPolicy="strict-origin-when-cross-origin"/>
 }
 
-function CdaProjection({api}){
+function CdaProjection({api,stageRef}){
   const {room,host,offset,command,status}=api
   const {film,mode}=room
   const [lag,delay]=useState(0)
@@ -48,7 +48,7 @@ function CdaProjection({api}){
     e.currentTarget.reset()
   }
   return <div className="rc-projection">
-    <div className="rc-screen rc-cda">
+    <div className="rc-screen rc-cda" ref={stageRef}>
       {playing&&!delaying?<CdaFrame key={frameKey} room={room} offset={offset} lag={wait}/>:
         <div className="rc-overlay" role="status">
           {mode==='break'?<Coffee/>:<Pause/>}
@@ -76,7 +76,7 @@ function CdaProjection({api}){
   </div>
 }
 
-function Mp4Projection({api,localFile,remember}){
+function Mp4Projection({api,localFile,remember,stageRef}){
   const {room,host,offset,status}=api
   const {film,mode}=room
   const video=useRef(null)
@@ -138,7 +138,7 @@ function Mp4Projection({api,localFile,remember}){
   },[room,ready,url,offset,blocked,lag,host])
   const label=status==='error'?'Ponowne łączenie…':ended?'Koniec filmu':!url?'Czekam na plik':problem?'Błąd odtwarzania':!playing?mode==='break'?'Przerwa':'Pauza':blocked?'Dołącz do seansu':!ready||waiting?'Buforowanie…':'Zsynchronizowano'
   return <div className="rc-projection">
-    <div className="rc-screen">
+    <div className="rc-screen" ref={stageRef}>
       {url&&<video ref={video} playsInline preload="auto" src={url} onLoadedMetadata={()=>loaded(true)}
         onWaiting={()=>buffer(true)} onPlaying={()=>buffer(false)} onCanPlay={()=>buffer(false)}
         onError={()=>warn('Nie udało się odtworzyć filmu. Sprawdź dostęp do MP4 i obsługę formatu w przeglądarce.')}/>}

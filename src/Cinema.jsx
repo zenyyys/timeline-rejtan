@@ -5,6 +5,7 @@ import Projection from './Projection.jsx'
 import CinemaPanel from './CinemaPanel.jsx'
 import {timecode} from './cinema.js'
 import './cinema.css'
+import Reactions from './Reactions.jsx'
 
 const channel='https://www.twitch.tv/rejtan2137'
 const when=ms=>new Date(ms).toLocaleString('pl-PL',{dateStyle:'medium',timeStyle:'short'})
@@ -35,7 +36,7 @@ function Audience(){
   </svg>
 }
 
-function Lobby({room,offset,preview}){
+function Lobby({room,offset,preview,stageRef}){
   const [now,tick]=useState(Date.now)
   const next=room?.upcoming
   useEffect(()=>{
@@ -45,7 +46,7 @@ function Lobby({room,offset,preview}){
   },[next])
   const left=next?Math.ceil((next.at-now-offset)/1000):0
   return <>
-    <div className="rc-lobby">
+    <div className="rc-lobby" ref={stageRef}>
       <div className="rc-curtain"/><div className="rc-curtain rc-flip"/>
       <div className="rc-poster">
         <div className="rc-marquee">★　REJTAN 2137　★</div>
@@ -88,6 +89,7 @@ function Twitch({live}){
 export default function Cinema({api,live,exit}){
   const {room,host,status,login,session,error,command,client}=api
   const screen=useRef(null)
+  const [stage,setStage]=useState(null)
   const [panel,show]=useState(false)
   const [side,toggle]=useState(true)
   const [full,expand]=useState(false)
@@ -134,17 +136,18 @@ export default function Cinema({api,live,exit}){
       <div className="rc-main">
         <div className="rc-line rc-title">
           <Ticket/><b>{film?.title||preview?.name||'Sala kinowa'}</b>
-          <button className="rc-right" onClick={()=>toggle(!side)} title={side?'Ukryj Twitcha':'Pokaż Twitcha'} aria-pressed={side}><PanelRight/></button>
+          <Reactions stage={stage} client={preview&&!film?null:client} scope={film?.id||'lobby'} local={!!preview&&!film}/>
+          <button onClick={()=>toggle(!side)} title={side?'Ukryj Twitcha':'Pokaż Twitcha'} aria-pressed={side}><PanelRight/></button>
           <button title={full?'Wyjdź z pełnego ekranu':'Pełny ekran'} onClick={fullscreen}>{full?<Minimize/>:<Maximize/>}</button>
         </div>
         {error&&!panel&&<p role="alert">{error}</p>}
         {status==='error'&&<p role="alert">Brak połączenia z salą. <button onClick={api.retry}>Spróbuj ponownie</button></p>}
         {session&&!host&&status==='ready'&&<p className="rc-info">Jesteś widzem. Seans mogą prowadzić rejtan2137 i thezenyx.</p>}
-        {film?<Projection key={film.id} api={api} localFile={files[film.id]} remember={remember}/>:
-          preview?<><video className="rc-test" src={url||undefined} controls playsInline onError={()=>flag(true)}/>
+        {film?<Projection key={film.id} api={api} localFile={files[film.id]} remember={remember} stageRef={setStage}/>:
+          preview?<><div className="rc-screen" ref={setStage}><video src={url||undefined} controls playsInline onError={()=>flag(true)}/></div>
             {bad&&<p role="alert">Przeglądarka nie obsługuje tego pliku. Spróbuj MP4 z obrazem H.264 i dźwiękiem AAC.</p>}
             <div className="rc-line rc-preview">Podgląd lokalny · tylko Ty <button className="rc-right" onClick={()=>choose(null)}><X/> Zamknij</button></div></>:
-          status==='loading'?<p className="rc-info"><Clock3/> Łączę z salą…</p>:<Lobby room={room} offset={api.offset} preview={choose}/>}
+          status==='loading'?<p className="rc-info"><Clock3/> Łączę z salą…</p>:<Lobby room={room} offset={api.offset} preview={choose} stageRef={setStage}/>}
         {status==='setup'&&<p className="rc-info">Wspólne seanse czekają na konfigurację. <a href="https://github.com/zenyyys/timeline-rejtan/blob/main/cinema/README.md" target="_blank" rel="noreferrer">Instrukcja dla właściciela <ExternalLink size={14}/></a></p>}
       </div>
       {side&&<Twitch live={live}/>}

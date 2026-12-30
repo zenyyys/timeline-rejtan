@@ -4,6 +4,56 @@ import {readFileSync} from 'node:fs'
 import {PGlite} from '@electric-sql/pglite'
 import {configOK,videoLink,position,screening,drift,timecode,sameFile} from '../src/cinema.js'
 import {cdaLink,cdaEmbed,parseTime,cdaSessionKey} from '../src/cda.js'
+import {catalogue,chatItems,reactionChannel} from '../src/reactions.js'
+
+test('Cinema • 7TV wybiera alias kanału i podgląd z dozwolonego zestawu',()=>{
+  const id='01GBFDVP18000CRDCG0DV7KEMY'
+  const data={host:{files:[{name:'1x.webp',static_name:'1x_static.webp'}]}}
+  const channel=[{name:'Cinema',id,data},{name:'alias',id},{name:'link',id:'https://example.org'}]
+  const global=[{name:'Cinema',id:'01FF3R5C30000FF5VVCKV49G6J'},{name:'xdd',id:'01FF3R5C30000FF5VVCKV49G6J'}]
+  const {keys,names}=catalogue([channel,global])
+  assert.equal(names.get('Cinema').source,0)
+  assert.equal(names.get('Cinema').thumb,'1x_static.webp')
+  assert.equal(names.get('xdd').thumb,'1x.webp')
+  assert.equal(keys.get(names.get('alias').key).id,id)
+  assert.ok(!names.has('link')&&!keys.has('7:https://example.org'))
+  assert.ok(catalogue([]).keys.has('XD'))
+})
+
+test('Cinema • czat rozpoznaje emotki Twitcha, 7TV i emoji, pomija treść oraz ogranicza spam',()=>{
+  const {names}=catalogue([[{id:'01FF3R5C30000FF5VVCKV49G6J',name:'xdd'}]])
+  const line=':user!user@user.tmi.twitch.tv PRIVMSG #rejtan2137 :'
+  const result=chatItems('@color=;emotes=25:2-6;user-id=1 '+line+'😎 Kappa xdd xdd xdd',names)
+  assert.deepEqual(result,[{name:'😎'},{name:'Kappa',twitch:'25'},names.get('xdd')])
+  assert.deepEqual(chatItems(line+'xddddd xDD abcxdd',names),[])
+  assert.deepEqual(chatItems('@emotes=../bad:0-4 '+line+'Kappa',names),[])
+  assert.deepEqual(chatItems(':user PRIVMSG #other :xdd',names),[])
+  assert.deepEqual(chatItems(':user NOTICE #rejtan2137 :xdd',names),[])
+})
+
+test('Cinema • reakcja przekazuje tylko klucz i nie trafia do kolejnego seansu',()=>{
+  let handler,status,removed=false
+  const sent=[],received=[]
+  const channel={
+    on(_,filter,fn){handler=fn;return this},
+    subscribe(fn){status=fn;return this},
+    async send(event){sent.push(event)}
+  }
+  const client={channel:topic=>{assert.equal(topic,'cinema-reactions-movie');return channel},
+    removeChannel:c=>{removed=c===channel}}
+  const bus=reactionChannel(client,'movie',key=>received.push(key),()=>{})
+  bus.send('XD')
+  status('SUBSCRIBED')
+  bus.send('XD')
+  handler({payload:{key:'XD'}})
+  handler({payload:{key:{url:'malicious'}}})
+  bus.close()
+  handler({payload:{key:'XD'}})
+  bus.send('XD')
+  assert.ok(removed)
+  assert.deepEqual(received,['XD'])
+  assert.deepEqual(sent,[{type:'broadcast',event:'reaction',payload:{key:'XD'}}])
+})
 
 test('Cinema • CDA ma stałą domenę, odrzuca obce ramki i pomija parametry udostępniania',()=>{
   const link='https://www.cda.pl/video/1826355773'

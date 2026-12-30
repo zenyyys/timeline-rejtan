@@ -38,10 +38,19 @@ Ten plik jest publiczny. Nie zapisuj w nim hasła bazy, klucza `service_role`, `
 4. Sprawdź w drugim oknie prywatnym, czy film startuje na aktualnej pozycji i reaguje na pauzę oraz przewijanie. Jeśli przeglądarka zablokuje autoodtwarzanie, kliknij **Dołącz do seansu**. Przycisk ze strzałkami wyrównuje czas. Dodatkowe opóźnienie filmu pomaga dopasować go do reakcji streamera.
 5. Twitch pokazuje cały obraz i dźwięk nadawany przez Rejtana. W OBS wybierz scenę z kamerą i mikrofonem, bez przechwytywania filmu ani jego dźwięku. Widz włącza podgląd i jego dźwięk osobno. Na wąskim telefonie kamerka otwiera się w osobnej karcie ze względu na [minimalne wymiary Twitcha](https://dev.twitch.tv/docs/embed/video-and-clips/). Do pisania na [czacie](https://dev.twitch.tv/docs/embed/chat/) potrzeba sesji Twitch. Jeśli przeglądarka blokuje logowanie w ramce, kliknij **Czat Twitch**.
 
+## Seans z CDA
+
+1. Wybierz **Kolejka → CDA**, podaj tytuł i wklej link do filmu w formacie `https://www.cda.pl/video/…` lub adres odtwarzacza `https://ebd.cda.pl/…`. Wklej sam adres bez kodu HTML.
+2. Kliknij **Sprawdź odtwarzacz CDA**. Sprawdź dostępność i wpisz długość filmu bez reklam w formacie `07:07` albo `01:32:15`. Korzystaj z materiałów dopuszczających osadzenie i wspólny pokaz. Ograniczenia CDA nadal obowiązują.
+3. Kliknij **Dodaj do kolejki → Rozpocznij**. Cinema otwiera oficjalny odtwarzacz osobno u każdego widza. Nie kopiuje filmu do Supabase. Nie musisz ponownie uruchamiać skryptu SQL.
+4. Do wspólnego sterowania używaj przycisków **pod filmem**. Pauza i przerwa zamykają odtwarzacz. Wznowienie, przewinięcie oraz dołączenie w trakcie otwierają CDA od pozycji wskazanej przez zegar sali z dokładnością do pełnej sekundy. Przyciski wewnątrz CDA sterują tylko Twoją kopią.
+5. Cinema nie odczytuje faktycznej pozycji wewnątrz CDA. Reklamy, buforowanie, ograniczenia autoodtwarzania i obsługa startu od wskazanego czasu mogą powodować różnice. Jeśli trzeba, kliknij ▶ w odtwarzaczu i ustaw czas widoczny pod filmem. **Wyrównaj czas u mnie** ponownie ładuje film tylko u Ciebie. **Wyrównaj wszystkim** wysyła nową pozycję do całej sali. Przeładowanie może ponownie uruchomić reklamy.
+
 ## Co mieści się w darmowym planie
 
 | Źródło | Jak działa |
 | --- | --- |
+| **CDA** | Cinema zapisuje link, tytuł i długość. Sam odtwarzacz i film dostarcza CDA. Dostępność zależy od wybranego materiału oraz uprawnień widza. |
 | **Link MP4** | Wklej bezpośredni, publiczny link HTTPS do pliku. Powinien obsługiwać żądania zakresowe i pozostać ważny przez cały seans. Każdy odtwarza film z tego hostingu. Sprawdź jego limity i koszty transferu. Link jest widoczny dla widzów. |
 | **Wyślij MP4** | Do 50 MB na plik. Kod tworzy publiczny link Supabase Storage. Każde odtworzenie i ponowne pobranie zużywa transfer. Zakończenie seansu nie usuwa MP4. Usuń wpis z kolejki po seansie, aby skasować plik z magazynu. |
 | **Kopie lokalne** | Sprawdza się przy długich filmach. Każdy musi mieć własną identyczną kopię. Widz wskazuje plik u siebie. Aplikacja porównuje jego rozmiar i czas trwania. Przesyła tylko metadane oraz polecenia. Po odświeżeniu trzeba wskazać plik ponownie. |

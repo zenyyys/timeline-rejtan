@@ -3,6 +3,32 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {PGlite} from '@electric-sql/pglite'
 import {configOK,videoLink,position,screening,drift,timecode,sameFile} from '../src/cinema.js'
+import {cdaLink,cdaEmbed,parseTime,cdaSessionKey} from '../src/cda.js'
+
+test('Cinema • CDA ma stałą domenę, odrzuca obce ramki i pomija parametry udostępniania',()=>{
+  const link='https://www.cda.pl/video/1826355773'
+  for(const s of [link+'?t=80#foo','m.cda.pl/video/1826355773/','https://ebd.cda.pl/700x413/1826355773?autoplay=0','http://cda.pl/video/1826355773']){
+    assert.equal(cdaLink(s),link)
+    assert.equal(cdaEmbed(s,61.8),'https://ebd.cda.pl/1280x720/1826355773?t=61&autoplay=1')
+  }
+  assert.equal(cdaEmbed(link,0,false),'https://ebd.cda.pl/1280x720/1826355773?t=0&autoplay=0')
+  assert.equal(cdaLink('https://www.cda.pl/video/5749950c'),'https://www.cda.pl/video/5749950c')
+  for(const s of ['https://cda.pl.example.com/video/1826355773','https://example.com@cda.pl/video/1826355773','javascript:alert(1)','<iframe>','https://www.cda.pl/video/abc%22test','https://www.cda.pl/video/','https://example.com/film.mp4','']){
+    assert.equal(cdaEmbed(s),'')
+  }
+})
+
+test('Cinema • czas CDA, późne dołączenie i brak przeładowań przy odświeżaniu zegara',()=>{
+  for(const bad of ['','-1','1:99','00:60:09','1:2','24:00:01','abc'])assert.equal(parseTime(bad),null)
+  assert.equal(parseTime('00:00'),0)
+  assert.equal(parseTime('07:07'),427)
+  assert.equal(parseTime('1:02:09'),3729)
+  const r={film:{id:'a',src:'https://www.cda.pl/video/1826355773',duration:427},changed:1000,mode:'playing',seconds:40}
+  assert.match(cdaEmbed(r.film.src,position(r,27000,3)),/\?t=63&autoplay=1$/)
+  assert.equal(cdaSessionKey(r),cdaSessionKey({...r,revision:30,upcoming:{title:'Jutro'}}))
+  assert.notEqual(cdaSessionKey(r),cdaSessionKey({...r,seconds:20,changed:3000}))
+  assert.notEqual(cdaSessionKey(r),cdaSessionKey({...r,mode:'paused'}))
+})
 
 test('Cinema • dołączenie w trakcie, pauza, koniec i powrót po buforowaniu',()=>{
   const room={film:{duration:90,bytes:1024},mode:'playing',changed:1000,seconds:10}

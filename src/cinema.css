@@ -71,6 +71,15 @@
 .rc-history small{color:#bfb5cd;flex:none}
 .rc-screen,.rc-test{max-height:calc(100dvh - 310px);min-height:200px}
 .rc-screen video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.rc-cda .rc-cda-frame{position:absolute;inset:0;width:100%;height:100%;min-height:0;max-height:none;aspect-ratio:auto}
+.rc-panel .rc-cda-preview{min-height:0;max-height:none;border-radius:10px}
+.rc-panel label input[name=duration]{width:175px}
+.rc-cda-note a{float:right;margin-left:12px}
+.rc-cda-note strong,.rc-cda-note a{font-weight:680}
+.rc-cda-note p{margin-top:5px;clear:both}
+.rc-jump{margin-top:12px;flex-wrap:wrap;gap:8px}
+.rc-jump input{background:#121019;border-radius:8px;border:1px solid #443a51;padding:8px;width:114px;font-variant-numeric:tabular-nums}
+.rc-jump [role=alert]{color:#ffbcb4;font-size:13px}
 .rc-overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:14px;gap:12px;background:#0d0a18b8;backdrop-filter:blur(7px);overflow-wrap:anywhere}
 .rc-overlay p{max-width:90%}
 .rc-overlay small,.rc-lag,.rc-panel p,.rc-panel small{color:#c6bbd1}

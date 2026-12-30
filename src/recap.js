@@ -1,4 +1,5 @@
 import {activity,achievements,archiveSegments} from './activity.js'
+import {awardsFor,jokeIndex,quizFor} from './show.js'
 const palette={
   all:['#3c229c','#ee4fbb','#a6ffce'],
   2020:['#26388e','#c546ff','#fff3a1'],
@@ -16,10 +17,11 @@ export const monthNames='Styczeń Luty Marzec Kwiecień Maj Czerwiec Lipiec Sier
 function ranking(clips,field){
   const groups=new Map()
   for(const c of clips){
-    const name=c[field]
+    const name=c[field]?.trim()
     if(!name)continue
-    if(!groups.has(name))groups.set(name,{name,views:0,items:[]})
-    const group=groups.get(name)
+    const key=field==='author'?name.toLowerCase():name
+    if(!groups.has(key))groups.set(key,{name,views:0,items:[]})
+    const group=groups.get(key)
     group.items.push(c)
     group.views+=c.views
   }
@@ -44,12 +46,19 @@ export function recap(clips,choice,parts=archiveSegments){
     if(games.length>1)scenes.push(['games','Kategorie'])
     if(authors.length)scenes.push(['authors','Autorzy klipów'])
   }
-  scenes.push(['badges','Odznaki'],['roast','AI Roast'],['final','Pamiątka'])
+  const index=jokeIndex(live)
+  if(index)scenes.push(['index','Indeks bezrobocia'])
+  scenes.push(['badges','Odznaki'],['awards','Rejtan Awards'],['roast','AI Roast'],['final','Pamiątka'])
   // Sum integer milliseconds so the ranking order can't change rounding at half a second.
   const milliseconds=ranked.reduce((total,c)=>total+Math.round(c.seconds*1000),0)
   const periods=all?live.years.map(name=>({name,items:ranked.filter(c=>c.year===name)})):byMonth
-  return {year,all,live,badges,periods,ranked,authors,games,byMonth,peak,scenes,colors:palette[choice]||palette[2026],
+  const result={year,all,live,badges,periods,ranked,authors,games,byMonth,peak,scenes,index,colors:palette[choice]||palette[2026],
     views:sum(ranked,'views'),seconds:Math.round(milliseconds/1000),days:new Set(ranked.map(c=>c.day)).size}
+  result.awards=awardsFor(result)
+  result.quiz=quizFor(result)
+  const before=['activity',ranked.length?'hits':'badges','awards']
+  result.quiz.forEach((q,i)=>scenes.splice(scenes.findIndex(([id])=>id===before[i]),0,['quiz'+i,'Quiz '+(i+1)]))
+  return result
 }
 export const timeSum=s=>s<60?s+' s':Math.floor(s/60)+' min '+s%60+' s'
 

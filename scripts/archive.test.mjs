@@ -8,6 +8,7 @@ import {scrollIndex} from '../src/rail.js'
 import {channelLive} from '../src/channel.js'
 import {filterClips,prepare,clipCount,viewCount} from '../src/archive.js'
 import {recap} from '../src/recap.js'
+import {jokeIndex,viewerProfile,personalRoasts,rarity,tiers} from '../src/show.js'
 import {activity,splitStream,recapYears,achievements} from '../src/activity.js'
 import broadcasts from '../src/streams.json' with {type:'json'}
 import {duration,historyRows,mergeRows,videoRows} from './broadcasts.mjs'
@@ -32,6 +33,47 @@ test('oś śledzi klipy w obu kierunkach mimo zmian szerokości o piksel',()=>{
 })
 
 const clips = data.clips.map(prepare)
+
+test('Wrapped widza łączy warianty nicku, porządkuje klipy i przyznaje kartę',()=>{
+  const c=(i,views,author,game)=>prepare({...data.clips[0],date:'2022-01-0'+i+'T10:00:00Z',views,author,game})
+  const r=recap([c(2,30,'TenNick','B'),c(3,5,'tennick','A'),c(1,1,'TENNick','A'),c(4,50,'Drugi','B')],'all',[])
+  assert.equal(viewerProfile(r,'brak'),null)
+  const {viewer:v}=viewerProfile(r,' @Tennick ')
+  assert.deepEqual([v.rank,v.total,v.items.length,v.views,v.share,v.game,v.count],[1,2,3,36,'75%','A',2])
+  assert.deepEqual([v.first.views,v.top.views,v.last.views],[1,30,5])
+  assert.ok(personalRoasts(v).every(x=>x.joke&&v.items.includes(x.clip)))
+  const {viewer:solo}=viewerProfile(r,'drugi')
+  assert.equal(solo.first,solo.last)
+  assert.equal(solo.rarity,'Common')
+  for(const [i,[n]] of tiers.entries()){
+    assert.equal(rarity(n-1),i-1)
+    assert.equal(rarity(n),i)
+  }
+})
+
+test('Żartobliwy indeks wymaga pomiaru i ma ograniczone składowe',()=>{
+  assert.equal(jokeIndex({list:[]}),null)
+  const live={list:[{}],seconds:1200*3600,mean:7*3600,night:0}
+  assert.equal(jokeIndex(live).value,75)
+  assert.equal(jokeIndex({...live,night:21*3600}).value,100)
+})
+
+test('Quiz i gala korzystają wyłącznie z dostępnych danych danego okresu',()=>{
+  for(const choice of ['all',...recapYears(clips)]){
+    const r=recap(clips,choice)
+    assert.ok(r.quiz.length>0&&r.quiz.length<=3)
+    assert.equal(r.scenes.filter(([id])=>id.startsWith('quiz')).length,r.quiz.length)
+    for(const q of r.quiz){
+      assert.equal(new Set(q.options).size,4)
+      assert.ok(q.options[q.correct])
+    }
+    assert.ok(r.awards.length>=1&&r.awards.length<=8)
+    for(const a of r.awards)if(a.clip)assert.ok(r.ranked.includes(a.clip))
+    assert.equal(r.awards.some(a=>a.name.startsWith('Transmisja')),!!r.live.longest)
+    if(r.authors.length)assert.equal(r.awards.find(a=>a.name.startsWith('Kliper')).title,r.authors[0].name)
+    if(r.ranked.length)assert.equal(r.awards.find(a=>a.name.startsWith('Niedoceniony')).clip.views,r.ranked.at(-1).views)
+  }
+})
 test('TwitchTracker i VOD oznaczają ten sam stream tylko raz, ponowny import jest stabilny',()=>{
   const row=historyRows('<table id="streams"><thead>Avg Viewers Duration</thead><tbody><tr><td title="Past Stream">2026-01-03 14:36</td><td>210</td><td>5</td><td>9</td><td>1</td><td>1</td><td>Gra &amp; czat</td></tr></tbody></table>rejtan2137:155748632')
   assert.equal(row[0].title,'Gra & czat')
@@ -77,7 +119,7 @@ test('All Time zachowuje wszystkie lata, transmisje, odznaki i klipy bez podwój
   for(const year of ['2020','2024']){
     const partial=recap([],year)
     assert.ok(partial.live.list.length)
-    assert.deepEqual(partial.scenes.map(s=>s[0]),['cover','broadcasts','activity','badges','roast','final'])
+    assert.deepEqual(partial.scenes.map(s=>s[0]).filter(id=>!id.startsWith('quiz')),['cover','broadcasts','activity','index','badges','awards','roast','final'])
     assert.ok(roasts(partial).every(x=>x.stat&&x.joke))
   }
   const old=recap(clips,'2018',[])
@@ -229,7 +271,7 @@ test('Wrapped zaokrągla sumę długości klipów dopiero na końcu',()=>{
 })
 test('Wrapped skraca pokaz dla jednego klipu i pomija puste lata',()=>{
   assert.equal(recap([],clips[0].year,[]),null)
-  assert.deepEqual(recap([clips[0]],clips[0].year,[]).scenes.map(([id])=>id),['cover','activity','numbers','hits','badges','roast','final'])
+  assert.deepEqual(recap([clips[0]],clips[0].year,[]).scenes.map(([id])=>id).filter(id=>!id.startsWith('quiz')),['cover','activity','numbers','hits','badges','awards','roast','final'])
   assert.deepEqual([1,12,54].map(viewCount),['1 wyświetlenie','12 wyświetleń','54 wyświetlenia'])
 })
 test('Wszystkie punkty od lewej do prawej mają rosnące daty',()=>{

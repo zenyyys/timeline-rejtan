@@ -18,6 +18,18 @@ Indeks `src/ai-index.json` jest w repozytorium. GitHub Actions sprawdza jego akt
 
 ## Rejtan Wrapped
 
+[Twój Wrapped](https://zenyyys.github.io/timeline-rejtan/#wrapped/viewer) korzysta z publicznych autorów klipów w całym archiwum. Możesz wpisać nick z @ lub bez. Ranking uwzględnia najpierw liczbę klipów, potem sumę wyświetleń. Roast dobiera gotowe żarty do tematów klipów za pomocą lokalnego indeksu E5 i statystyk widza. Kliknij kartę, żeby zobaczyć progi, lub pobierz jej przód jako PNG (900 × 1260).
+
+| Klipy od | 1 | 2 | 5 | 10 | 25 | 50 | 100 |
+|---|---|---|---|---|---|---|---|
+| Karta | Common | Uncommon | Rare | Epic | Legendary | Mythic | Rejtan Exclusive |
+
+Quiz zatrzymuje pokaz do czasu odpowiedzi lub pominięcia pytania. Na gali Rejtan Awards wygrywają najczęściej oglądane klipy z odpowiednim tagiem. Krzyk rozpoznajemy po tytule, bez analizy dźwięku. Pozostałe wyróżnienia dostają najrzadziej oglądany klip, lider rankingu kliperów i najdłuższa zapisana transmisja. Kategorie bez kandydatów są pomijane.
+
+Żartobliwy indeks bezrobocia sumuje do 45 punktów za czas na żywo (1000 godzin), 30 za średnią długość transmisji (6 godzin) i 25 za czas nocny (20 godzin). Każda składowa rośnie proporcjonalnie do swojego progu. Brak danych o transmisjach ukrywa tę planszę.
+
+Po codziennej publikacji na Pages otwarta, widoczna karta sprawdza aktualizacje co 30 minut i po powrocie z tła, jeśli minęło pół godziny. Nowe klipy pojawiają się po powrocie na oś. Gdy zmienił się kod strony, dane transmisji lub indeks AI, kolejne otwarcie Wrapped z osi wczyta nową wersję.
+
 Z listy lat wybierz rocznik lub [Wrapped All Time](https://zenyyys.github.io/timeline-rejtan/#wrapped/all). Każdy zachowany rocznik może zawierać klipy, pomiary transmisji albo oba rodzaje danych. W 2018 r. zachowały się dwa klipy, a najstarszy znaleziony pomiar transmisji pochodzi z 27 listopada 2019. Brak pomiaru nie oznacza, że kanał tego dnia nie nadawał.
 
 Przy codziennym imporcie `scripts/broadcasts.mjs` pobiera publiczną [historię TwitchTracker](https://twitchtracker.com/rejtan2137/streams) i [archiwalne nagrania z Twitch Helix](https://dev.twitch.tv/docs/api/reference/videos). Zapisuje tylko metadane. Godziny w TwitchTracker są szacunkowe i mogą pomijać część transmisji. Dla tej samej sesji pierwszeństwo ma długość nagrania Twitcha. Statystyki widowni pochodzą z próbek TwitchTrackera, średnia jest ważona czasem sesji z pomiarem. Skrypt zachowuje starsze dane w razie wygaśnięcia nagrania albo niedostępności jednego ze źródeł.

@@ -15,6 +15,7 @@ import {number, clipCount, prepare, scales, clipSrc} from './archive.js'
 import {categories,onTimeline,tags} from './intelligence.js'
 import {Assistant} from './Assistant.jsx'
 import {recapYears} from './activity.js'
+import {watchRelease} from './refresh.js'
 
 import Timeline from './Timeline.jsx'
 
@@ -150,7 +151,11 @@ function Player({clip,clips,saved,toggle,open,close}){
   </dialog>
 }
 
-function App({data}){
+function App({snapshot}){
+  const [data,setData]=useState(()=>snapshot.clips.map(prepare))
+  const revision=useRef(snapshot.updated)
+  const upgrade=useRef(false)
+  const pending=useRef(null)
   const [savedPage,setPage] = useState(false)
   const [saved,setSaved] = useState(readBookmarks)
   const [filters,setFilters] = useState(defaults)
@@ -160,13 +165,27 @@ function App({data}){
 
   const [scale,zoom]=useState(3)
   const [year,onYear]=useState(data[0]?.year)
-  const [wrapped,showWrapped]=useState(()=>['all',...recapYears(data)].find(y=>location.hash==='#wrapped/'+y))
+  const [wrapped,showWrapped]=useState(()=>['all','viewer',...recapYears(data)].find(y=>location.hash==='#wrapped/'+y))
   const [tour,setTour]=useState(false)
   const [live,setLive]=useState(null)
   useEffect(()=>watchChannel(setLive),[])
   const focus=useRef(null)
   const clips=useMemo(()=>savedPage?data.filter(c=>saved.has(c.slug)):data,[savedPage,saved,data])
   const [chat,setChat]=useState(false)
+  const busy=!!(chat||playing||wrapped||tour)
+  const occupied=useRef(busy)
+  useEffect(()=>{
+    occupied.current=busy
+    if(!busy&&pending.current){setData(pending.current);pending.current=null}
+  },[busy])
+  useEffect(()=>watchRelease((next,changed)=>{
+    upgrade.current=changed
+    if(!next.updated||next.updated===revision.current)return
+    const updated=next.clips.map(prepare)
+    revision.current=next.updated
+    if(occupied.current)pending.current=updated
+    else setData(updated)
+  }),[])
   const topics=useMemo(()=>categories(clips),[clips])
   const results=useMemo(()=>onTimeline(clips,filters),[clips,filters])
   function fromChat(patch,clip,watch=false){
@@ -197,6 +216,7 @@ function App({data}){
   }
   function setWrapped(value){
     history.replaceState(null,'',location.pathname+location.search+(value?'#wrapped/'+value:''))
+    if(value&&!wrapped&&upgrade.current){location.reload();return}
     showWrapped(value)
   }
   if(wrapped) return <Wrapped data={data} choice={wrapped} selectYear={setWrapped} exit={()=>setWrapped(null)} Player={Player} saved={saved} toggle={toggle}/>
@@ -230,6 +250,6 @@ function App({data}){
 }
 
 const root = createRoot(document.getElementById('root'))
-fetch(import.meta.env.BASE_URL+'clips.json').then(res=>res.json()).then(({clips})=>{
-  root.render(<App data={clips.map(prepare)}/>)
+fetch(import.meta.env.BASE_URL+'clips.json',{cache:'no-cache'}).then(res=>res.json()).then(snapshot=>{
+  root.render(<App snapshot={snapshot}/>)
 }).catch(()=>root.render(<div className="empty">Nie udało się wczytać archiwum.<button className="secondary" onClick={()=>location.reload()}>Spróbuj ponownie</button></div>))

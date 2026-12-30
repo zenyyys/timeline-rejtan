@@ -3,7 +3,7 @@ import './activities.css'
 
 // A 56 × 52 pixel puppet. The reference pose has the fist on the left,
 // a tied-back ponytail, square glasses and a pointed fish held upright.
-function Face(){
+export function Face(){
   return <g>
     <g className="ponytail">
       <path fill="#281923" d="M32 13h7v3h2v7h-1v3h-4v-3h-2z"/>

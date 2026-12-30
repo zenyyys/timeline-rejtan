@@ -9,6 +9,11 @@ import {Flame,Shuffle} from 'lucide-react'
 import './wrapped.css'
 import {recapYears} from './activity.js'
 import {Activity,Badges,Broadcasts} from './Highlights.jsx'
+import {UserRound} from 'lucide-react'
+import {viewerProfile} from './show.js'
+import {WorkIndex,Quiz,Awards} from './Extras.jsx'
+import {ViewerSearch,Profile,Memory,Best,Personal,Card} from './Viewer.jsx'
+import './show.css'
 
 const reduced=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches
 const img=c=>import.meta.env.BASE_URL+'thumbs/'+c.slug+'.webp'
@@ -174,8 +179,10 @@ function Roast({r,watch}){
     </div>
   </section>
 }
-const chapters={cover:Cover,broadcasts:Broadcasts,activity:Activity,badges:Badges,numbers:Numbers,hits:Hits,calendar:Calendar,games:Games,authors:Authors,roast:Roast,final:Poster}
-const duration={broadcasts:16500,activity:18000,badges:14000,numbers:9000,hits:13000,calendar:12500,games:12000,authors:11000,roast:15000}
+const chapters={cover:Cover,broadcasts:Broadcasts,activity:Activity,badges:Badges,numbers:Numbers,hits:Hits,calendar:Calendar,games:Games,authors:Authors,roast:Roast,final:Poster,
+  index:WorkIndex,awards:Awards,lookup:ViewerSearch,profile:Profile,memory:Memory,best:Best,personal:Personal,card:Card}
+const duration={broadcasts:16500,activity:18000,badges:14000,numbers:9000,hits:13000,calendar:12500,games:12000,authors:11000,roast:15000,
+  index:14500,awards:7600,quiz0:4500,quiz1:4500,quiz2:4500,profile:11500,memory:12000,best:10000,personal:12500}
 
 function Progress({r,idx,paused,go}){
   const active=useRef(null)
@@ -208,19 +215,43 @@ export default function Wrapped({data,choice,selectYear,exit,Player,saved,toggle
   const frame=useRef(null)
   const swipe=useRef(null)
   const years=useMemo(()=>recapYears(data),[data])
-  const r=useMemo(()=>recap(data,choice),[data,choice])
+  const [nick,setNick]=useState('')
+  const [answers,record]=useState({})
+  const [award,setAward]=useState(0)
+  const viewerMode=choice==='viewer'
+  const channel=useRef(viewerMode?'all':choice)
+  const archive=useMemo(()=>recap(data,'all'),[data])
+  const r=useMemo(()=>viewerMode?(viewerProfile(archive,nick)||{...archive,year:'Widz',scenes:[['lookup','Wybierz nick']]}):
+    choice==='all'?archive:recap(data,choice),[data,choice,archive,viewerMode,nick])
   const [id,label]=r.scenes[idx]
-  const first=idx===0,last=idx===r.scenes.length-1
-  const Component=chapters[id]
-  const paused=hold||!!playing||first||last
+  const first=id==='cover',last=idx===r.scenes.length-1,lookup=id==='lookup'
+  const question=id.startsWith('quiz')?Number(id.slice(4)):null
+  const waiting=question!=null&&answers[question]==null
+  const Component=question==null?chapters[id]:Quiz
+  const paused=hold||!!playing||first||last||waiting
   const clip=r.ranked.find(c=>c.slug===playing)
+  function choose(year,name=''){
+    if(year!=='viewer')channel.current=year
+    setNick(name)
+    setIdx(0)
+    record({})
+    setAward(0)
+    pause(!name||reduced())
+    selectYear(year)
+  }
+  function replay(){
+    setIdx(0);setAward(0);record({});pause(!r.viewer||reduced())
+  }
   function go(i,autoplay=false){
     if(i<0||i>=r.scenes.length)return
+    if(id==='awards'&&autoplay&&award+1<r.awards.length){setAward(award+1);return}
+    if(r.scenes[i][0]==='awards')setAward(0)
     if(autoplay || (first && i>0))pause(reduced() && first && !autoplay)
     setIdx(i)
   }
   function togglePlay(){
-    if(last){go(0);return}
+    if(waiting){go(idx+1);return}
+    if(last){replay();return}
     if(first){go(1,true);return}
     pause(!hold)
   }
@@ -247,7 +278,7 @@ export default function Wrapped({data,choice,selectYear,exit,Player,saved,toggle
   },[])
   useEffect(()=>{
     function key(e){
-      if(playing||e.target.closest('select')||e.ctrlKey||e.altKey||e.metaKey)return
+      if(playing||e.target.closest('select,input')||e.ctrlKey||e.altKey||e.metaKey)return
       if(e.key==='ArrowRight')go(idx+1)
       else if(e.key==='ArrowLeft')go(idx-1)
       else if(e.key==='Escape'&&!document.fullscreenElement)expanded?setMode('normal'):exit()
@@ -265,18 +296,19 @@ export default function Wrapped({data,choice,selectYear,exit,Player,saved,toggle
       {Array.from({length:28},(_,i)=><i key={i} style={{left:(i*17.27%100)+'%',top:(i*47.47%100)+'%',animationDelay:(-i*.39)+'s',width:8+i%6*4}}/>)}
     </div>
     <div className="wr-shell">
-      <Progress r={r} idx={idx} paused={paused} go={go}/>
+      <Progress key={id==='awards'?'award'+award:'main'} r={r} idx={idx} paused={paused} go={go}/>
       <div className="wr-header">
         <img src={import.meta.env.BASE_URL+'thumbs/avatar.webp'} alt=""/><strong>Rejtan<span>2137</span></strong>
         <label>{r.year}<ChevronDown size={16}/><select aria-label="Rok Wrapped" value={choice}
-          onChange={e=>{selectYear(e.target.value);setIdx(0);pause(true)}}>
-          <option value="all">All Time</option>{years.map(y=><option key={y}>{y}</option>)}</select></label>
+          onChange={e=>choose(e.target.value)}>
+          <option value="viewer">Twój Wrapped</option><option value="all">All Time</option>{years.map(y=><option key={y}>{y}</option>)}</select></label>
+        <button className="viewer-open" onClick={()=>viewerMode?choose(channel.current):choose('viewer')}><UserRound size={16}/>{viewerMode?'Kanał':'Twój Wrapped'}</button>
         <button title={screenTitle} onClick={fullscreen}>{expanded?<Minimize/>:<Maximize/>}</button>
         <button title="Zamknij Wrapped" onClick={exit}><X/></button>
       </div>
-      <div className="wr-stage" onClickCapture={e=>{if(!first && e.target.closest('.wr-picks,.wr-tags,.wr-bars,.roast-next,.wr-activity,.wr-badges,.wr-broadcasts'))pause(true)}}
+      <div className="wr-stage" onClickCapture={e=>{if(!first && e.target.closest('.wr-picks,.wr-tags,.wr-bars,.roast-next,.wr-activity,.wr-badges,.wr-broadcasts,.wr-job button,.gala-switch'))pause(true)}}
         onChangeCapture={()=>pause(true)} onWheel={e=>{if(e.target.closest('.live-list'))pause(true)}}
-        onTouchStart={e=>{swipe.current=e.touches.length===1?e.touches[0]:null}}
+        onTouchStart={e=>{swipe.current=e.touches.length===1&&!e.target.closest('.holo,input,select')?e.touches[0]:null}}
         onTouchEnd={e=>{
           if(!swipe.current)return
           const dx=e.changedTouches[0].clientX-swipe.current.clientX
@@ -284,18 +316,21 @@ export default function Wrapped({data,choice,selectYear,exit,Player,saved,toggle
           if(Math.abs(dx)>55 && Math.abs(dx)>2*Math.abs(dy))go(idx+(dx<0?1:-1))
           swipe.current=null
         }}>
-        <Component key={id+choice} r={r} Count={Count} allTime={()=>selectYear('all')} start={()=>go(1,true)} replay={()=>go(0)} watch={c=>open(c.slug)}/>
+        <Component key={id+choice+nick} r={r} Count={Count} allTime={()=>choose('all')} start={()=>go(1,true)} replay={replay} watch={c=>open(c.slug)}
+          authors={archive.authors} choose={name=>choose('viewer',name)} back={()=>choose(channel.current)} switchViewer={()=>choose('viewer')}
+          award={award} changeAward={setAward} question={question} answers={answers} next={()=>go(idx+1)}
+          answer={value=>record(old=>old[question]!=null?old:{...old,[question]:value})}/>
       </div>
       <div className="wr-footer">
         <div className="wr-page"><b>{two(idx+1)} / {two(r.scenes.length)}</b><span>{label}</span></div>
         <small>Archiwum Twitcha i TwitchTracker · dane częściowe</small>
-        <div className="wr-controls">
-          <button title="Poprzedni rozdział" disabled={first} onClick={()=>go(idx-1)}><ChevronLeft/></button>
-          <button title={last?'Powtórz':paused?'Odtwórz pokaz':'Wstrzymaj pokaz'} onClick={togglePlay}>
+        {!lookup&&<div className="wr-controls">
+          <button title="Poprzedni rozdział" disabled={idx===0} onClick={()=>go(idx-1)}><ChevronLeft/></button>
+          <button title={waiting?'Pomiń pytanie':last?'Powtórz':paused?'Odtwórz pokaz':'Wstrzymaj pokaz'} onClick={togglePlay}>
             {last?<RotateCcw/>:paused?<Play fill="currentColor"/>:<Pause fill="currentColor"/>}
           </button>
           <button title="Następny rozdział" disabled={last} onClick={()=>go(idx+1)}><ChevronRight/></button>
-        </div>
+        </div>}
       </div>
     </div>
     {clip&&<Player clip={clip} saved={saved} toggle={toggle} open={open} close={()=>open(null)} clips={r.ranked}/>}

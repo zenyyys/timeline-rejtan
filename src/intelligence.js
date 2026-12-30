@@ -48,6 +48,13 @@ function projection(words){
     return dot/(127*len)
   }
 }
+export function themeMatch(clips,terms){
+  const score=projection(clean(terms).split(' '))
+  return clips.reduce((best,c)=>{
+    const value=score?.(c)??0
+    return !best||value>best.score?{clip:c,score:value}:best
+  },null)
+}
 function nearSpelling(w){
   if(w.length<5)return w
   for(const term of Object.keys(index.words)){

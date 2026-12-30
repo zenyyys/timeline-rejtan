@@ -16,6 +16,10 @@ Skrypt `scripts/index-ai.py` uruchamia [multilingual E5 small](https://huggingfa
 
 Indeks `src/ai-index.json` jest w repozytorium. GitHub Actions sprawdza jego aktualność po synchronizacji. Przy zmianach w klipach lub skrypcie oblicza brakujące wektory. W razie błędu pobierania modelu pozostaje poprzedni indeks, nowe klipy są nadal dostępne przez zwykłe wyszukiwanie. Do ręcznego odświeżenia użyj Pythona 3.12 w środowisku wirtualnym, zainstaluj `python -m pip install numpy==2.2.6 tokenizers==0.21.4 onnxruntime==1.22.1` i wykonaj `python scripts/index-ai.py`. Pierwszy przebieg pobiera około 135 MB do katalogu domowego. Nie wymaga kluczy do AI.
 
+## Rejtan Cinema
+
+[Sala kinowa](https://zenyyys.github.io/timeline-rejtan/#cinema) łączy MP4, podgląd Twitcha i czat. Wspólne seanse prowadzą rejtan2137 i thezenyx. [Konfiguracja Supabase Free, logowania Twitch i pierwszego seansu](./cinema/README.md).
+
 ## Rejtan Wrapped
 
 [Twój Wrapped](https://zenyyys.github.io/timeline-rejtan/#wrapped/viewer) korzysta z publicznych autorów klipów w całym archiwum. Możesz wpisać nick z @ lub bez. Ranking uwzględnia najpierw liczbę klipów, potem sumę wyświetleń. Roast dobiera gotowe żarty do tematów klipów za pomocą lokalnego indeksu E5 i statystyk widza. Kliknij kartę, żeby zobaczyć progi, lub pobierz jej przód jako PNG (900 × 1260).

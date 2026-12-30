@@ -1,7 +1,7 @@
 import React, {useEffect, useMemo, useRef, useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {
-  ArrowUpRight, Bookmark, CassetteTape, Sparkles, Minus, Plus, Tags, Bot,
+  ArrowUpRight, Bookmark, CassetteTape, Sparkles, Minus, Plus, Tags, Bot, Clapperboard,
   CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight,
   Eye, Gamepad2, History, Link2, Play, Search, Shuffle, X
 } from 'lucide-react'
@@ -16,6 +16,9 @@ import {categories,onTimeline,tags} from './intelligence.js'
 import {Assistant} from './Assistant.jsx'
 import {recapYears} from './activity.js'
 import {watchRelease} from './refresh.js'
+import Cinema from './Cinema.jsx'
+import {cinemaCallback,useRoom} from './useRoom.js'
+import {screening} from './cinema.js'
 
 import Timeline from './Timeline.jsx'
 
@@ -29,7 +32,7 @@ function readBookmarks() {
   catch {return new Set()}
 }
 
-function Header({savedPage,goTo,random,hasResults,startTour,startWrapped}) {
+function Header({savedPage,goTo,random,hasResults,startTour,startWrapped,showCinema,showing}) {
   return <header><div className="container topbar">
     <button className="brand" onClick={()=>goTo(false)}>
       <img width="40" height="40" src={import.meta.env.BASE_URL+'thumbs/avatar.webp'} alt="" />
@@ -39,6 +42,7 @@ function Header({savedPage,goTo,random,hasResults,startTour,startWrapped}) {
       <button aria-current={!savedPage?'page':undefined} onClick={()=>goTo(false)}><History/>Oś czasu</button>
       <button aria-current={savedPage?'page':undefined} onClick={()=>goTo(true)}><Bookmark/>Zapisane</button>
       <button className="wr-link" onClick={startWrapped} title="Rejtan Wrapped" aria-label="Rejtan Wrapped"><Sparkles/>Wrapped</button>
+      <button className="rc-link" data-live={showing} onClick={showCinema} title={showing?'Dołącz do seansu':'Rejtan Cinema'} aria-label="Rejtan Cinema"><Clapperboard/>Cinema</button>
     </nav>
     <button className="primary nostalgia" title="Tryb nostalgii" aria-label="Tryb nostalgii" disabled={!hasResults} onClick={startTour}><CassetteTape/><span>Nostalgia</span></button>
     <button className="secondary random" title="Losuj klip" aria-label="Losuj klip" onClick={random} disabled={!hasResults}><Shuffle/><span>Losuj klip</span></button>
@@ -172,7 +176,20 @@ function App({snapshot}){
   const focus=useRef(null)
   const clips=useMemo(()=>savedPage?data.filter(c=>saved.has(c.slug)):data,[savedPage,saved,data])
   const [chat,setChat]=useState(false)
-  const busy=!!(chat||playing||wrapped||tour)
+  const [cinema,toggleCinema]=useState(()=>location.hash==='#cinema'||cinemaCallback())
+  const api=useRoom(cinema)
+  const showing=screening(api.room,Date.now()+api.offset)
+  useEffect(()=>{
+    const change=()=>toggleCinema(location.hash==='#cinema')
+    window.addEventListener('hashchange',change)
+    return ()=>window.removeEventListener('hashchange',change)
+  },[])
+  function showCinema(){location.hash='cinema'}
+  function closeCinema(){
+    history.replaceState(null,'',location.pathname)
+    toggleCinema(false)
+  }
+  const busy=!!(chat||playing||wrapped||tour||cinema)
   const occupied=useRef(busy)
   useEffect(()=>{
     occupied.current=busy
@@ -219,6 +236,7 @@ function App({snapshot}){
     if(value&&!wrapped&&upgrade.current){location.reload();return}
     showWrapped(value)
   }
+  if(cinema)return <Cinema api={api} live={live} exit={closeCinema}/>
   if(wrapped) return <Wrapped data={data} choice={wrapped} selectYear={setWrapped} exit={()=>setWrapped(null)} Player={Player} saved={saved} toggle={toggle}/>
   if(tour) return <Nostalgia clips={results} exit={clip=>{
     focus.current=clip.slug
@@ -227,7 +245,8 @@ function App({snapshot}){
     setTour(false)
   }}/>
   return <>
-    <Header startWrapped={()=>setWrapped(year)} startTour={()=>setTour(true)} savedPage={savedPage} goTo={goTo} random={()=>open(results[Math.floor(Math.random()*results.length)].slug)} hasResults={results.length>0}/>
+    <Header showCinema={showCinema} showing={showing} startWrapped={()=>setWrapped(year)} startTour={()=>setTour(true)} savedPage={savedPage} goTo={goTo} random={()=>open(results[Math.floor(Math.random()*results.length)].slug)} hasResults={results.length>0}/>
+    {showing&&!tour&&!playing&&!chat&&<button className="rc-invite" onClick={showCinema}><Clapperboard/> Trwa seans · Dołącz do Cinema</button>}
     <main>
       <Scenery year={year}/>
       <div className="container tools">

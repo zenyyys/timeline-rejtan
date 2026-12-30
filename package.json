@@ -7,18 +7,20 @@
     "build": "vite build",
     "preview": "vite preview",
     "sync": "node scripts/sync.mjs",
-    "test": "node --test scripts/archive.test.mjs",
+    "test": "node --test scripts/archive.test.mjs scripts/cinema.test.mjs",
     "sync:all": "node --env-file-if-exists=.env scripts/sync.mjs --all"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^6.0.1",
     "@fontsource-variable/manrope": "^6.0.0",
     "@fontsource/barlow-condensed": "^6.0.1",
+    "@supabase/supabase-js": "2.121.0",
     "lucide-react": "^1.96.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "0.6.4",
     "sharp": "^0.35.6",
     "vite": "^8.4.6"
   }

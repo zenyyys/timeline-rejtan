@@ -48,7 +48,7 @@ Podsumowanie uwzględnia wszystkie klipy z archiwum dodane w danym roku, niezale
 
 ### Codzienna publikacja na GitHub Pages
 
-[Strona](https://zenyyys.github.io/timeline-rejtan/) aktualizuje się codziennie o 05:17 UTC (06:17 zimą i 07:17 latem w Polsce), po zmianach na gałęzi `main` oraz po ręcznym uruchomieniu. GitHub może opóźnić start. W zakładce [Actions](https://github.com/zenyyys/timeline-rejtan/actions/workflows/deploy.yml) wybierz **Run workflow** dla gałęzi `main`, aby odświeżyć stronę od razu.
+[Strona](https://zenyyys.github.io/timeline-rejtan/) sprawdza aktualizacje cztery razy na dobę. W Polsce terminy przypadają zimą o 00:37, 03:43, 06:17 i 16:37, a latem godzinę później. GitHub może opóźnić lub pominąć uruchomienie. Każda kolejna synchronizacja sprawdza też wcześniejsze dni. Publikację uruchamia również zmiana na gałęzi `main`. Aby zlecić dodatkową synchronizację, w zakładce [Actions](https://github.com/zenyyys/timeline-rejtan/actions/workflows/deploy.yml) wybierz **Run workflow** dla gałęzi `main`.
 
 Workflow korzysta z sekretów repozytorium `TWITCH_CLIENT_ID` i `TWITCH_CLIENT_SECRET` tylko podczas importu. W razie zmiany kluczy zaktualizuj je w **Settings → Secrets and variables → Actions**. Źródłem publikacji w **Settings → Pages** jest **GitHub Actions**.
 
